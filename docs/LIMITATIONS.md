@@ -18,8 +18,8 @@ reader mistakes evidence preparation for certification.
 
 ## Exploitability
 
-* Reachability levels are `dependency_presence`, `static_evidence`, `runtime_evidence`
-  and `manual_assessment`. The engine can only establish **dependency presence**
+* Reachability levels are `none`, `dependency_presence`, `static_call_path`,
+  `runtime_evidence`, `manual_assessment` and `unknown`. The engine can only establish **dependency presence**
   automatically. Nothing in the product claims runtime reachability without an analyst
   supplying static or runtime evidence.
 * Unknown reachability is never treated as safe. The default assessment for a version
