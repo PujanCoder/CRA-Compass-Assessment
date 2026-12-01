@@ -109,7 +109,7 @@ Compose stack exercised through the browser tests.
 | [docs/INSTALLATION.md](docs/INSTALLATION.md) | Windows 11, Linux, Docker, offline |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Layout, conventions, migrations, debugging |
 | [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) | Every endpoint, auth, errors |
-| [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | 29 tables, constraints, indexes |
+| [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | 28 tables, constraints, indexes |
 | [docs/SECURITY.md](docs/SECURITY.md) | Controls, tenant isolation, disclosure |
 | [docs/TESTING.md](docs/TESTING.md) | Test matrix and how to run it |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Production topology, backups, upgrades |

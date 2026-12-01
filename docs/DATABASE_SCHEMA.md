@@ -1,9 +1,9 @@
 # Database schema
 
-29 tables, defined in `backend/app/models/` and created either by
+28 tables, defined in `backend/app/models/` and created either by
 `alembic upgrade head` (all environments) or by `Base.metadata.create_all` in
 development and test. The Alembic baseline is
-`backend/alembic/versions/9e7114ee7902_initial_schema.py`.
+`backend/alembic/versions/b0ae707e8ccb_initial_schema.py`.
 
 Conventions applied to every table:
 

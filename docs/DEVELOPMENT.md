@@ -16,7 +16,7 @@
 backend/            FastAPI application
   app/api/v1/       Versioned routers (auth, products, sboms, vulnerabilities, ...)
   app/core/         Settings, errors, logging, security helpers
-  app/models/       SQLAlchemy models (29 tables)
+  app/models/       SQLAlchemy models (28 tables)
   app/schemas/      Pydantic request/response models
   app/services/     Domain services (SBOM parsing/ingestion, intelligence adapters, ...)
   alembic/          Migrations (baseline: initial schema)
