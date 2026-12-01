@@ -1,0 +1,43 @@
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# --- local data -------------------------------------------------------------
+*.db
+*.db-shm
+*.db-wal
+backend/storage/
+backend/workspace/
+backend/test-results/
+*.log
+backups/
+
+# --- node -------------------------------------------------------------------
+node_modules/
+.next/
+out/
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
+
+# --- environment and secrets ------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- editors / OS -----------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
