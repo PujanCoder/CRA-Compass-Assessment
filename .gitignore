@@ -221,3 +221,22 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- CRA Compass ------------------------------------------------------------
+*.db
+*.db-shm
+*.db-wal
+backend/storage/
+backend/workspace/
+backend/test-results/
+backups/
+*.log
+node_modules/
+.next/
+out/
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo
+*.pem
+*.key
+Thumbs.db
