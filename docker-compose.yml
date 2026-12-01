@@ -1,0 +1,74 @@
+# CRA Compass — full stack for local and small production deployments.
+# Usage: cp .env.example .env && docker compose up --build
+name: cra-compass
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cra}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cra_local_password}
+      POSTGRES_DB: ${POSTGRES_DB:-cra_compass}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cra} -d ${POSTGRES_DB:-cra_compass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Plain-HTTP localhost stack. For a real deployment set ENVIRONMENT=production
+      # with COOKIE_SECURE=true behind TLS (the API refuses insecure production settings).
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cra}:${POSTGRES_PASSWORD:-cra_local_password}@db:5432/${POSTGRES_DB:-cra_compass}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
+      OFFLINE_MODE: ${OFFLINE_MODE:-false}
+      STORAGE_DIR: /app/storage
+      WORKSPACE_DIR: /app/workspace
+      REDIS_URL: redis://redis:6379/0
+      NVD_API_KEY: ${NVD_API_KEY:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - api_storage:/app/storage
+      - api_workspace:/app/workspace
+
+  web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      BACKEND_URL: http://api:8000
+    ports:
+      - "3000:3000"
+
+volumes:
+  db_data:
+  redis_data:
+  api_storage:
+  api_workspace:

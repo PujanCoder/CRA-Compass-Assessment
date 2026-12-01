@@ -1,0 +1,201 @@
+# CRA Compass API documentation
+
+The API is versioned under `/api/v1`. The interactive specification is served by the running
+backend at `/api/docs` (Swagger UI) and `/api/openapi.json` (machine readable).
+
+## Conventions
+
+* **Authentication** — `POST /api/v1/auth/login` sets an `HttpOnly` session cookie (`cra_session`)
+  and a CSRF cookie (`cra_csrf`). Mutating requests must echo the CSRF cookie in the
+  `X-CSRF-Token` header. `Authorization: Bearer <token>` is also accepted for API clients.
+* **Tenancy** — every organisation-scoped request is filtered by the caller's organisation.
+  The active organisation can be selected with `X-Org-Id` when a user belongs to several.
+* **Pagination** — list endpoints accept `page` and `page_size` and return
+  `{"items": [...], "total": n, "page": n, "page_size": n, "pages": n}`.
+* **Errors** — failures return `{"error": {"code": "...", "message": "...", "details": ...}}`
+  with a matching HTTP status. Validation failures use `422` and code `validation_error`.
+* **Rate limiting** — authentication endpoints use a stricter bucket than the rest of the API;
+  a `429` response carries `Retry-After`.
+* **Security headers** — every response includes `X-Content-Type-Options`, `X-Frame-Options`,
+  `Referrer-Policy`, `Content-Security-Policy`, `Permissions-Policy` and `X-Request-Id`.
+
+## Endpoint index
+
+The running build exposes **86 operations**.
+
+### Authentication and sessions
+
+| Method | Path | Purpose |
+|---|---|---|
+| `DELETE` | `/api/v1/auth/sessions/{session_id}` | Revoke Session |
+| `GET` | `/api/v1/auth/me` | Me |
+| `GET` | `/api/v1/auth/sessions` | List Sessions |
+| `POST` | `/api/v1/auth/invitations/accept` | Accept Invitation |
+| `POST` | `/api/v1/auth/login` | Login |
+| `POST` | `/api/v1/auth/logout` | Logout |
+| `POST` | `/api/v1/auth/password/change` | Change Password |
+| `POST` | `/api/v1/auth/password/reset/confirm` | Confirm Password Reset |
+| `POST` | `/api/v1/auth/password/reset/request` | Request Password Reset |
+| `POST` | `/api/v1/auth/register` | Register |
+
+### Organisations, membership and invitations
+
+| Method | Path | Purpose |
+|---|---|---|
+| `DELETE` | `/api/v1/organisations/members/{membership_id}` | Remove Member |
+| `GET` | `/api/v1/organisations` | List Organisations |
+| `GET` | `/api/v1/organisations/members` | List Members |
+| `PATCH` | `/api/v1/organisations` | Update Organisation |
+| `PATCH` | `/api/v1/organisations/members/{membership_id}` | Update Member Role |
+| `POST` | `/api/v1/organisations` | Create Organisation |
+| `POST` | `/api/v1/organisations/members/invite` | Invite Member |
+
+### Products, versions and component inventory
+
+| Method | Path | Purpose |
+|---|---|---|
+| `DELETE` | `/api/v1/products/{product_id}` | Delete Product |
+| `GET` | `/api/v1/products` | List Products |
+| `GET` | `/api/v1/products/{product_id}` | Get Product Detail |
+| `GET` | `/api/v1/products/{product_id}/history` | Product History |
+| `GET` | `/api/v1/products/{product_id}/versions` | List Versions |
+| `PATCH` | `/api/v1/products/{product_id}` | Update Product |
+| `POST` | `/api/v1/products` | Create Product |
+| `POST` | `/api/v1/products/{product_id}/archive` | Archive Product |
+| `POST` | `/api/v1/products/{product_id}/versions` | Create Version |
+
+### SBOM ingestion and generation
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/sboms` | List Sboms |
+| `GET` | `/api/v1/sboms/tools` | Generator Tools |
+| `GET` | `/api/v1/sboms/{sbom_id}` | Get Sbom Detail |
+| `GET` | `/api/v1/sboms/{sbom_id}/components` | List Components |
+| `GET` | `/api/v1/sboms/{sbom_id}/download` | Download Sbom |
+| `POST` | `/api/v1/sboms/generate` | Generate |
+| `POST` | `/api/v1/sboms/upload` | Upload Sbom |
+
+### Vulnerability intelligence
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/products/{product_id}/vulnerabilities` | Product Vulnerabilities |
+| `GET` | `/api/v1/vulnerabilities` | List Vulnerabilities |
+| `GET` | `/api/v1/vulnerabilities/sources/status` | Sources Status |
+| `GET` | `/api/v1/vulnerabilities/{vulnerability_id}` | Get Vulnerability Detail |
+| `POST` | `/api/v1/vulnerabilities/sync` | Sync Vulnerabilities |
+
+### Exploitability assessments
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/assessments` | List Assessments |
+| `GET` | `/api/v1/assessments/{assessment_id}` | Get Assessment Detail |
+| `PATCH` | `/api/v1/assessments/{assessment_id}` | Update Assessment |
+| `POST` | `/api/v1/assessments` | Create Assessment |
+| `POST` | `/api/v1/assessments/{assessment_id}/review` | Review Assessment |
+
+### VEX statements
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/vex` | List Vex |
+| `GET` | `/api/v1/vex/{vex_id}` | Get Vex Detail |
+| `PATCH` | `/api/v1/vex/{vex_id}` | Update Vex |
+| `POST` | `/api/v1/vex` | Create Vex |
+| `POST` | `/api/v1/vex/{vex_id}/export` | Export Vex |
+
+### Evidence vault
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/evidence` | List Evidence |
+| `GET` | `/api/v1/evidence/{evidence_id}` | Get Evidence Detail |
+| `POST` | `/api/v1/evidence` | Create Evidence |
+| `POST` | `/api/v1/evidence/{evidence_id}/verify` | Verify |
+
+### CRA compliance mapping
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/compliance/requirements` | List Requirements |
+| `GET` | `/api/v1/compliance/summary` | Organisation Compliance Summary |
+| `GET` | `/api/v1/products/{product_id}/compliance` | Product Compliance |
+| `PATCH` | `/api/v1/products/{product_id}/compliance/{requirement_id}` | Update Mapping |
+| `POST` | `/api/v1/compliance/seed` | Refresh Requirements |
+
+### Article 14 incidents and reports
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/incidents` | List Incidents |
+| `GET` | `/api/v1/incidents/{incident_id}` | Get Incident Detail |
+| `GET` | `/api/v1/reports` | List Reports |
+| `GET` | `/api/v1/reports/{report_id}` | Get Report |
+| `PATCH` | `/api/v1/incidents/{incident_id}` | Update Incident |
+| `POST` | `/api/v1/incidents` | Create Incident |
+| `POST` | `/api/v1/incidents/{incident_id}/reports` | Create Report |
+| `POST` | `/api/v1/incidents/{incident_id}/timeline` | Add Timeline Entry |
+| `POST` | `/api/v1/reports/{report_id}/export` | Export Report |
+| `POST` | `/api/v1/reports/{report_id}/submit` | Submit Report |
+| `POST` | `/api/v1/reports/{report_id}/transition` | Transition Report |
+
+### Dashboard, notifications, audit, integrations and system status
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/audit-logs` | List Audit Logs |
+| `GET` | `/api/v1/dashboard/compliance` | Dashboard Compliance |
+| `GET` | `/api/v1/dashboard/evidence` | Dashboard Evidence |
+| `GET` | `/api/v1/dashboard/incidents` | Dashboard Incidents |
+| `GET` | `/api/v1/dashboard/overview` | Dashboard Overview |
+| `GET` | `/api/v1/dashboard/products/{product_id}` | Dashboard Product |
+| `GET` | `/api/v1/dashboard/vulnerabilities` | Dashboard Vulnerabilities |
+| `GET` | `/api/v1/integrations` | List Integrations |
+| `GET` | `/api/v1/jobs` | List Jobs |
+| `GET` | `/api/v1/meta` | Meta |
+| `GET` | `/api/v1/notifications` | List Notifications |
+| `GET` | `/api/v1/notifications/unread-count` | Unread Count |
+| `GET` | `/health` | Health |
+| `PATCH` | `/api/v1/integrations/{kind}` | Update Integration |
+| `POST` | `/api/v1/notifications/read-all` | Mark All Read |
+| `POST` | `/api/v1/notifications/{notification_id}/read` | Mark Read |
+
+### Demo data
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/demo/status` | Demo Status |
+| `POST` | `/api/v1/demo/seed` | Seed Demo |
+
+## Worked example
+
+```bash
+# Register, create a product, upload an SBOM and read the dashboard
+curl -c cookies.txt -X POST http://127.0.0.1:8000/api/v1/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"analyst@example.com","password":"Str0ngPassw0rd!",
+       "full_name":"Ada Analyst","organisation_name":"Acme Devices"}'
+
+CSRF=$(grep cra_csrf cookies.txt | awk '{print $7}')
+
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" -H 'Content-Type: application/json' \
+  -X POST http://127.0.0.1:8000/api/v1/products \
+  -d '{"name":"Gateway","version":"1.0.0","manufacturer":"Acme Devices"}'
+
+curl -b cookies.txt -H "X-CSRF-Token: $CSRF" \
+  -F 'product_id=<product-uuid>' -F 'file=@sbom.json' \
+  http://127.0.0.1:8000/api/v1/sboms/upload
+
+curl -b cookies.txt http://127.0.0.1:8000/api/v1/dashboard/overview
+```
+
+## Response models
+
+Every endpoint declares a Pydantic response model, so the OpenAPI document is the
+authoritative schema reference. Regenerate this index with:
+
+```bash
+curl -s http://127.0.0.1:8000/api/openapi.json | python -c "import json,sys; d=json.load(sys.stdin); print(len(d['paths']), 'paths')"
+```

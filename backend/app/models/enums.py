@@ -1,0 +1,183 @@
+"""Domain enumerations shared by models and schemas."""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    SUPER_ADMIN = "super_admin"
+    ORG_ADMIN = "org_admin"
+    SECURITY_ANALYST = "security_analyst"
+    COMPLIANCE_OFFICER = "compliance_officer"
+    VIEWER = "viewer"
+
+
+ROLE_RANK: dict[str, int] = {
+    Role.VIEWER: 10,
+    Role.COMPLIANCE_OFFICER: 20,
+    Role.SECURITY_ANALYST: 30,
+    Role.ORG_ADMIN: 40,
+    Role.SUPER_ADMIN: 100,
+}
+
+
+class MembershipStatus(StrEnum):
+    ACTIVE = "active"
+    INVITED = "invited"
+    SUSPENDED = "suspended"
+
+
+class ProductStatus(StrEnum):
+    ACTIVE = "active"
+    ARCHIVED = "archived"
+
+
+class SBOMFormat(StrEnum):
+    CYCLONEDX_JSON = "cyclonedx-json"
+    CYCLONEDX_XML = "cyclonedx-xml"
+    SPDX_JSON = "spdx-json"
+    SPDX_TAG_VALUE = "spdx-tag-value"
+
+
+class SBOMStatus(StrEnum):
+    PARSED = "parsed"
+    FAILED = "failed"
+    PARTIAL = "partial"
+
+
+class SBOMSource(StrEnum):
+    UPLOAD = "upload"
+    GENERATED = "generated"
+
+
+class Severity(StrEnum):
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+    NONE = "none"
+    UNKNOWN = "unknown"
+
+
+class AssessmentStatus(StrEnum):
+    CONFIRMED_AFFECTED = "confirmed_affected"
+    POTENTIALLY_AFFECTED = "potentially_affected"
+    NOT_AFFECTED = "not_affected"
+    UNDER_INVESTIGATION = "under_investigation"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+
+
+class Confidence(StrEnum):
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+    UNKNOWN = "unknown"
+
+
+class ReachabilityLevel(StrEnum):
+    NONE = "none"                      # not present
+    DEPENDENCY_PRESENCE = "dependency_presence"
+    STATIC_CALL_PATH = "static_call_path"
+    RUNTIME_EVIDENCE = "runtime_evidence"
+    MANUAL_ASSESSMENT = "manual_assessment"
+    UNKNOWN = "unknown"
+
+
+class ReviewStatus(StrEnum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CHANGES_REQUESTED = "changes_requested"
+
+
+class VEXStatus(StrEnum):
+    NOT_AFFECTED = "not_affected"
+    AFFECTED = "affected"
+    FIXED = "fixed"
+    UNDER_INVESTIGATION = "under_investigation"
+
+
+class VEXFormat(StrEnum):
+    CYCLONEDX = "cyclonedx"
+    CSAF = "csaf"
+
+
+class EvidenceType(StrEnum):
+    SBOM = "sbom"
+    VULNERABILITY_DB = "vulnerability_database"
+    SCANNER = "scanner"
+    DEPENDENCY = "dependency"
+    REACHABILITY = "reachability"
+    VEX = "vex"
+    REMEDIATION = "remediation"
+    HUMAN_APPROVAL = "human_approval"
+    INCIDENT = "incident"
+    COMPLIANCE = "compliance"
+    MANUAL = "manual"
+
+
+class EvidenceVerification(StrEnum):
+    UNVERIFIED = "unverified"
+    VERIFIED = "verified"
+    TAMPERED = "tampered"
+
+
+class ComplianceCategory(StrEnum):
+    LEGAL_REQUIREMENT = "legal_requirement"
+    TECHNICAL_INTERPRETATION = "technical_interpretation"
+    INTERNAL_RECOMMENDATION = "internal_recommendation"
+
+
+class ComplianceStatus(StrEnum):
+    NOT_ASSESSED = "not_assessed"
+    IN_PROGRESS = "in_progress"
+    COMPLIANT = "compliant"
+    PARTIALLY_COMPLIANT = "partially_compliant"
+    NON_COMPLIANT = "non_compliant"
+    NOT_APPLICABLE = "not_applicable"
+
+
+class IncidentStatus(StrEnum):
+    DRAFT = "draft"
+    OPEN = "open"
+    INVESTIGATING = "investigating"
+    CONTAINED = "contained"
+    REPORTING = "reporting"
+    CLOSED = "closed"
+
+
+class IncidentType(StrEnum):
+    ACTIVELY_EXPLOITED = "actively_exploited_vulnerability"
+    SEVERE_INCIDENT = "severe_security_incident"
+    VULNERABILITY = "vulnerability"
+
+
+class ReportType(StrEnum):
+    EARLY_WARNING = "early_warning"
+    VULNERABILITY_NOTIFICATION = "vulnerability_notification"
+    FINAL_REPORT = "final_report"
+
+
+class ReportStatus(StrEnum):
+    DRAFT = "draft"
+    IN_REVIEW = "in_review"
+    APPROVED = "approved"
+    SUBMITTED = "submitted"
+    SUPERSEDED = "superseded"
+
+
+class NotificationType(StrEnum):
+    KEV_MATCH = "kev_match"
+    CRITICAL_FINDING = "critical_finding"
+    INCIDENT_DEADLINE = "incident_deadline"
+    SBOM_FAILURE = "sbom_failure"
+    REVIEW_REMINDER = "review_reminder"
+    SYSTEM = "system"
+
+
+class JobStatus(StrEnum):
+    PENDING = "pending"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
