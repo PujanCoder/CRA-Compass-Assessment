@@ -78,13 +78,17 @@ Captured from the running application (`docs/screenshots`).
 | Landing page — positioning and the no-API-key promise | Security overview — live figures from the tenant's own data |
 | ![CRA compliance workspace](docs/screenshots/05-compliance.png) | ![Vulnerabilities](docs/screenshots/04-vulnerabilities.png) |
 | CRA compliance — 26 requirements with EUR-Lex references | Vulnerability intelligence — KEV/EPSS enrichment and filters |
+| ![Exploitability assessments](docs/screenshots/09-assessments.png) | ![Article 14 incidents](docs/screenshots/06-incidents.png) |
+| Exploitability assessments — confidence, reachability and review state | Article 14 incidents — 24 h / 72 h / final reporting clocks |
+| ![Reporting centre](docs/screenshots/11-reports.png) | ![Evidence vault](docs/screenshots/07-evidence.png) |
+| Reporting centre — drafts, approvals and PDF/JSON export | Evidence vault — SHA-256 integrity verification per record |
 
 ## Verification status
 
 | Gate | Command | Result |
 |---|---|---|
-| Backend tests (SQLite) | `cd backend && .venv/bin/python -m pytest` | 72 passed |
-| Backend tests (PostgreSQL 16) | `TEST_DATABASE_URL=postgresql+psycopg://... pytest` | 72 passed |
+| Backend tests (SQLite) | `cd backend && .venv/bin/python -m pytest` | 74 passed |
+| Backend tests (PostgreSQL 16) | `TEST_DATABASE_URL=postgresql+psycopg://... pytest` | 74 passed |
 | Lint | `ruff check app tests` | clean |
 | Types | `mypy` | clean, 49 modules |
 | Security scan | `bandit -r app -q` | no findings |

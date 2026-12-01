@@ -15,11 +15,12 @@ from app.models.enums import VEXFormat, VEXStatus
 from app.models.product import Product, SBOMComponent
 from app.models.security import VEXStatement, Vulnerability
 
+# CycloneDX impact-analysis states, which are not the same vocabulary as our statuses.
 CYCLONEDX_STATE = {
     VEXStatus.NOT_AFFECTED: "not_affected",
-    VEXStatus.AFFECTED: "affected",
-    VEXStatus.FIXED: "fixed",
-    VEXStatus.UNDER_INVESTIGATION: "under_investigation",
+    VEXStatus.AFFECTED: "exploitable",
+    VEXStatus.FIXED: "resolved",
+    VEXStatus.UNDER_INVESTIGATION: "in_triage",
 }
 
 # CycloneDX 1.5 impact-analysis justification vocabulary.

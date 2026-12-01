@@ -7,7 +7,7 @@ browser end-to-end tests. Security scanners run alongside them.
 
 ```bash
 # Backend (from backend/)
-.venv/bin/python -m pytest                      # 72 tests
+.venv/bin/python -m pytest                      # 74 tests
 .venv/bin/python -m pytest --cov=app --cov-report=term-missing
 .venv/bin/python -m ruff check app tests
 .venv/bin/python -m mypy
@@ -32,8 +32,8 @@ npm run test:e2e      # 4 Playwright specs (starts the web app, needs the API on
 | `tests/test_sbom.py` | 9 | CycloneDX JSON/XML, SPDX JSON, SPDX tag-value parsing, PURL normalisation, dependency edges, duplicate detection, malformed and oversized documents, XXE payloads, extension allow-list. |
 | `tests/test_versioning.py` | 8 | Ecosystem-aware version comparison (PyPI, npm, Maven, Go, NuGet, RubyGems) including pre-release and range-boundary cases. |
 | `tests/test_vulnerabilities.py` | 6 | Adapter behaviour through a real `httpx.MockTransport` stub, correlation, KEV/EPSS enrichment, assessment creation, source-failure reporting, offline cache use, AI-free operation. |
-| `tests/test_workflows.py` | 8 | End-to-end product → SBOM → assessment → VEX → compliance → incident → report → evidence verification flows. |
-| `tests/test_security.py` | 12 | CSRF enforcement, CORS, security headers, upload validation, path traversal attempts, tenant boundary on every collection, rate limiting, password hashing properties. |
+| `tests/test_workflows.py` | 9 | End-to-end product → SBOM → assessment → VEX → compliance → incident → report → evidence verification flows, including a check that every internal VEX status exports as a schema-valid CycloneDX analysis state. |
+| `tests/test_security.py` | 13 | CSRF enforcement, CORS, security headers, upload validation, path traversal attempts, tenant boundary on every collection, auth rate limiting (401 then 429 with `Retry-After`), password hashing properties. |
 | `tests/test_migrations.py` | 1 | Every Alembic migration applies to an empty database and produces the same schema as the SQLAlchemy metadata. |
 
 Tests use a throw-away SQLite file created per session (`tests/conftest.py`) and a

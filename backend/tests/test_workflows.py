@@ -149,6 +149,48 @@ def test_vex_generation_validation_and_export(client, stub):  # noqa: F811
     assert csaf.json()["document"]["document"]["category"] == "csaf_vex"
 
 
+def test_vex_states_map_to_cyclonedx_vocabulary(client, stub):  # noqa: F811
+    """Every internal status must export as a schema-valid CycloneDX analysis state."""
+    headers, product, sbom = _prepare(client)
+    _sync(client, headers, sbom["id"])
+    assessment = client.get("/api/v1/assessments").json()["items"][0]
+    expected = {
+        "affected": ("exploitable", "known_affected"),
+        "fixed": ("resolved", "fixed"),
+        "under_investigation": ("in_triage", "under_investigation"),
+    }
+    for status, (state, csaf_key) in expected.items():
+        created = client.post(
+            "/api/v1/vex",
+            json={
+                "product_id": product["id"],
+                "vulnerability_id": assessment["vulnerability_id"],
+                "status": status,
+                "impact_statement": f"Statement in {status} state.",
+                "action_statement": "Track the upstream advisory.",
+            },
+            headers=headers,
+        )
+        assert created.status_code == 201, created.text
+        statement = created.json()
+        assert statement["document"]["vulnerabilities"][0]["analysis"]["state"] == state
+
+        cyclonedx = client.post(
+            f"/api/v1/vex/{statement['id']}/export",
+            json={"output_format": "cyclonedx"},
+            headers=headers,
+        )
+        assert cyclonedx.status_code == 200, cyclonedx.text
+        assert cyclonedx.json()["valid"] is True, cyclonedx.json()["error"]
+
+        csaf = client.post(
+            f"/api/v1/vex/{statement['id']}/export", json={"output_format": "csaf"}, headers=headers
+        )
+        assert csaf.status_code == 200
+        product_status = csaf.json()["document"]["vulnerabilities"][0]["product_status"]
+        assert list(product_status) == [csaf_key]
+
+
 def test_vex_not_affected_requires_justification(client, stub):  # noqa: F811
     headers, product, sbom = _prepare(client)
     _sync(client, headers, sbom["id"])

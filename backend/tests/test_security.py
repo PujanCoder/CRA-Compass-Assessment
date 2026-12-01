@@ -169,3 +169,31 @@ def test_offline_flag_is_surfaced(client):
     integrations = client.get("/api/v1/integrations")
     # Unauthenticated integration listing is refused.
     assert integrations.status_code == 401
+
+
+def test_auth_endpoints_are_rate_limited(app, client, monkeypatch):
+    """A burst of login attempts is refused with 429 and a Retry-After header."""
+    from app.core.config import settings
+    from app.main import limiter
+
+    monkeypatch.setattr(settings, "rate_limit_enabled", True)
+    monkeypatch.setattr(settings, "auth_rate_limit_requests", 3)
+    limiter._hits.clear()
+    try:
+        statuses = [
+            client.post(
+                "/api/v1/auth/login",
+                json={"email": "nobody@example.com", "password": "WrongPassword1!"},
+            ).status_code
+            for _ in range(4)
+        ]
+        assert statuses[:3] == [401, 401, 401]
+        blocked = client.post(
+            "/api/v1/auth/login",
+            json={"email": "nobody@example.com", "password": "WrongPassword1!"},
+        )
+        assert blocked.status_code == 429
+        assert blocked.json()["error"]["code"] == "rate_limited"
+        assert int(blocked.headers["Retry-After"]) > 0
+    finally:
+        limiter._hits.clear()

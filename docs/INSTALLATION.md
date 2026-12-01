@@ -122,7 +122,7 @@ Minimum production changes:
 curl http://127.0.0.1:8000/health
 # {"status":"ok","database":"ok","offline_mode":false,"ai_enabled":false,...}
 
-cd backend && pytest -q          # 72 tests
+cd backend && pytest -q          # 74 tests
 cd frontend && npm run test      # 30 unit tests
 ```
 
