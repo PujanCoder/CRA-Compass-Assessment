@@ -98,6 +98,7 @@ Captured from the running application (`docs/screenshots`).
 | Browser tests | `npm run test:e2e` | 4 passed |
 | Docker Compose stack | `docker compose up --build` | web + API + PostgreSQL healthy; registration, CSRF, demo seed and every read endpoint 200 |
 | Browser tests against containers | `E2E_BASE_URL=http://localhost:3000 npx playwright test` | 4 passed against the production Next.js image |
+| Live analyst workflow | Compose stack, fresh PostgreSQL, through the Next.js proxy | 53 findings from 4 components, VEX + CSAF valid, PDF/JSON exports, cross-tenant probes all 404 |
 | Migrations | `alembic upgrade head` then schema diff against models | in sync |
 
 Verified in this environment: SQLite and PostgreSQL persistence, restart persistence,

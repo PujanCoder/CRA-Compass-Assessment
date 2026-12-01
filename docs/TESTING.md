@@ -64,6 +64,31 @@ The same Playwright suite also passes against the containerised stack:
 `docker compose up --build` then `E2E_BASE_URL=http://localhost:3000 npx playwright test`
 (skips the managed dev server and tests the production Next.js image).
 
+## Live end-to-end walkthrough
+
+`pytest` uses a stubbed vulnerability transport so the suite stays offline. To
+exercise the real pipeline, run the stack and walk a workflow through the
+browser-facing proxy (`http://127.0.0.1:3000/api/v1`) instead of the API port.
+Against the Compose stack on a fresh PostgreSQL database this produced:
+
+| Step | Observed |
+|---|---|
+| Register → product → CycloneDX upload | 201, 4 components parsed |
+| Vulnerability sync (OSV, NVD, KEV, EPSS) | 53 vulnerabilities, 84 associations, 2 KEV matches, 8 critical |
+| CVE-2021-44228 record | CVSS 10.0, EPSS 0.99999, known exploited, sources `osv`, `kev`, `epss` |
+| Assessment update + second-analyst review | `confirmed_affected` / `high` / `dependency_presence`, review `approved`; self-review refused with 403 |
+| Evidence create + verify | 201, then `intact: true` with matching stored and computed SHA-256 |
+| VEX export (CycloneDX, CSAF) | both schema-valid |
+| Incident + report + exports | `INC-2026-0001`, early warning due 24 h after awareness, PDF 5.3 KB, JSON 5.1 KB |
+| Cross-tenant probe (second organisation) | 404 on every product, SBOM, assessment, VEX, incident, report and evidence ID; own lists empty |
+
+### Repeated local browser runs
+
+Auth endpoints allow 20 requests per minute per IP. Restart the API, wait for the
+window to pass, or raise `AUTH_RATE_LIMIT_REQUESTS` when running the Playwright
+suite several times in a row; the limiter answer ("Too many requests") otherwise
+replaces the invalid-credentials message one of the tests asserts on.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs five jobs: backend tests on SQLite, backend tests on a
