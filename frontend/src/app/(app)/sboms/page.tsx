@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, FileUp, Layers, Play, RefreshCw, Wrench } from "lucide-react";
+import { Download, FileUp, GitCompareArrows, Layers, Play, RefreshCw, Wrench } from "lucide-react";
 
 import { useAuth } from "@/components/auth";
 import { api, errorMessage } from "@/lib/api";
@@ -108,6 +108,11 @@ function SbomsView() {
         actions={
           can("sbom:write") ? (
             <>
+              <Link href="/sboms/compare">
+                <Button variant="outline">
+                  <GitCompareArrows className="h-4 w-4" /> Compare
+                </Button>
+              </Link>
               <Button variant="outline" onClick={() => setGenerateOpen(true)}>
                 <Wrench className="h-4 w-4" /> Generate
               </Button>

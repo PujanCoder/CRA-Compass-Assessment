@@ -16,16 +16,22 @@ import { formatDate } from "@/lib/utils";
 import { Button, Field, Input, Select, Textarea } from "@/components/ui/primitives";
 import { Dialog } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow, TableSkeleton } from "@/components/ui/table";
-import { EmptyState, ErrorState, PageHeader, Pagination, SeverityBadge } from "@/components/ui/states";
+import { EmptyState, ErrorState, PageHeader, Pagination } from "@/components/ui/states";
+
+const blankToUndefined = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
 
 const productSchema = z.object({
   name: z.string().min(2, "Enter a product name").max(200),
   version: z.string().min(1, "Enter a version").max(80),
-  manufacturer: z.string().max(200).optional(),
-  description: z.string().max(4000).optional(),
-  category: z.string().max(120).optional(),
-  deployment_model: z.string().max(120).optional(),
-  technical_contact: z.string().max(200).optional(),
+  manufacturer: z.preprocess(blankToUndefined, z.string().max(200).optional()),
+  description: z.preprocess(blankToUndefined, z.string().max(4000).optional()),
+  category: z.preprocess(blankToUndefined, z.string().max(120).optional()),
+  deployment_model: z.preprocess(blankToUndefined, z.string().max(120).optional()),
+  technical_contact: z.preprocess(
+    blankToUndefined,
+    z.string().email("Enter a valid email address").max(200).optional(),
+  ),
 });
 
 type ProductForm = z.infer<typeof productSchema>;
@@ -156,7 +162,15 @@ export default function ProductsPage() {
                     <TableCell className="text-right tabular-nums">{product.sbom_count}</TableCell>
                     <TableCell className="text-right tabular-nums">{product.vulnerability_count}</TableCell>
                     <TableCell className="text-right">
-                      {product.critical_count > 0 ? <SeverityBadge severity="critical" /> : <span className="text-muted-foreground">0</span>}
+                      <span
+                        className={
+                          product.critical_count > 0
+                            ? "font-medium tabular-nums text-rose-600 dark:text-rose-400"
+                            : "text-muted-foreground tabular-nums"
+                        }
+                      >
+                        {product.critical_count}
+                      </span>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">{formatDate(product.created_at)}</TableCell>
                   </TableRow>

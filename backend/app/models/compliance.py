@@ -30,6 +30,7 @@ from app.models.enums import (
     ReportStatus,
     ReportType,
     Severity,
+    VerificationLevel,
 )
 from app.models.types import JSONType
 
@@ -77,6 +78,11 @@ class ComplianceMapping(Base, UUIDMixin, TimestampMixin):
     evidence_ids: Mapped[list[str]] = mapped_column(JSONType, default=list, nullable=False)
     assessed_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     assessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verification_level: Mapped[VerificationLevel] = mapped_column(
+        enum_type(VerificationLevel), default=VerificationLevel.NOT_ASSESSED, nullable=False
+    )
+    responsible_person: Mapped[str | None] = mapped_column(String(200))
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     requirement: Mapped[ComplianceRequirement] = relationship()
 

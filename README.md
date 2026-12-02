@@ -32,6 +32,12 @@ functional with no internet access, using cached intelligence.
 | CRA compliance | 26 requirements mapped to Article 10, Article 13, Article 14 and Annex I/II, each with a EUR-Lex source URL and verification date. |
 | Article 14 | Separate 24 h early-warning, 72 h notification and final-report clocks, timeline, draft generation, review/approval, PDF + JSON export, submission records. |
 | Reporting | Organisation, product, vulnerability, incident, compliance and evidence dashboards computed from live queries. |
+| Contextual risk | Explainable 0–100 prioritisation score per product (CVSS, EPSS, KEV, exposure, reachability, criticality, fix and mitigation state), with stored snapshots and a trend series. |
+| Remediation | Tasks created from actionable findings, with recommended versions, status workflow, and version-based verification against the newest SBOM. |
+| Attack surface | Entry points classified from component names and SBOM dependency paths, labelled as hypotheses rather than demonstrated attacks. |
+| Reachability | Source-ZIP analysis for import and call-path evidence, recorded as evidence and used to raise assessment confidence; runtime reachability is never claimed. |
+| SBOM comparison | Component, licence, dependency and finding diff between two documents, with an explicit "not comparable" result when either document has not been scanned. |
+| Monitoring | Per-source availability and staleness, opt-in background sync cycle with a database job guard, durable security event feed (SSE with replay), and a deterministic record-grounded assistant. |
 | Notifications | In-app alerts for KEV matches, critical findings, deadlines, failed processing and review reminders. |
 
 ## Quick start (no Docker)

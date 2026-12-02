@@ -18,6 +18,7 @@ import {
   Moon,
   ScrollText,
   Settings,
+  Wrench,
   Shield,
   ShieldAlert,
   Sun,
@@ -40,6 +41,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/products", label: "Products", icon: Boxes },
       { href: "/sboms", label: "SBOMs", icon: Layers },
+      { href: "/remediation", label: "Remediation", icon: Wrench },
       { href: "/vulnerabilities", label: "Vulnerabilities", icon: Bug },
       { href: "/assessments", label: "Exploitability", icon: Fingerprint },
       { href: "/vex", label: "VEX statements", icon: ClipboardCheck },

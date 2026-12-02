@@ -300,6 +300,13 @@ export interface Requirement {
   sort_order: number;
 }
 
+export type VerificationLevel =
+  | "not_assessed"
+  | "self_declared"
+  | "evidence_submitted"
+  | "technically_verified"
+  | "independently_assessed";
+
 export interface ComplianceMapping {
   id: string;
   product_id: string;
@@ -307,6 +314,9 @@ export interface ComplianceMapping {
   status: ComplianceStatus;
   notes: string | null;
   evidence_ids: string[];
+  verification_level: VerificationLevel;
+  responsible_person: string | null;
+  review_date: string | null;
   assessed_at: string | null;
   updated_at: string;
   requirement: Requirement | null;

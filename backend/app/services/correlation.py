@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.core.logging import get_logger
 from app.models.compliance import Notification
-from app.models.enums import EvidenceType, NotificationType, Severity
+from app.models.enums import EvidenceType, NotificationType, SecurityEventType, Severity
 from app.models.product import Product, SBOM, SBOMComponent
 from app.models.security import (
     ProductVulnerability,
@@ -28,7 +28,9 @@ from app.models.security import (
 )
 from app.services.assessment import upsert_auto_assessment
 from app.services.audit import notify
+from app.services.events import publish_event
 from app.services.evidence import store_evidence
+from app.services.remediation import create_task_for_finding
 from app.services.vuln_sources import (
     NormalizedVulnerability,
     SourceStatus,
@@ -99,6 +101,12 @@ def sync_sbom_vulnerabilities(
         select(SBOMComponent).where(SBOMComponent.sbom_id == sbom.id)
     ).scalars().all()
     report.components_scanned = len(components)
+
+    def mark_scanned() -> None:
+        if any(status.available for status in report.source_statuses):
+            sbom.scanned_at = datetime.now(UTC)
+            db.flush()
+
     if not components:
         report.duration_ms = int((time.monotonic() - started) * 1000)
         return report
@@ -133,6 +141,7 @@ def sync_sbom_vulnerabilities(
     report.vulnerabilities_found = len(by_canonical)
     if not by_canonical:
         _store_sync_evidence(db, organisation_id, product, sbom, report, actor_id)
+        mark_scanned()
         report.duration_ms = int((time.monotonic() - started) * 1000)
         return report
 
@@ -185,7 +194,7 @@ def sync_sbom_vulnerabilities(
                 ecosystem=component.ecosystem,
                 name=component.name,
             )
-            association = _upsert_association(
+            association, is_new = _upsert_association(
                 db,
                 organisation_id=organisation_id,
                 product=product,
@@ -206,6 +215,34 @@ def sync_sbom_vulnerabilities(
                 fixed_version=association.fixed_version,
                 actor_id=actor_id,
             )
+            if is_new:
+                publish_event(
+                    db,
+                    organisation_id=organisation_id,
+                    event_type=SecurityEventType.KEV_MATCH
+                    if vulnerability.is_known_exploited
+                    else SecurityEventType.VULNERABILITY_DISCOVERED,
+                    severity=vulnerability.severity,
+                    title=f"{vulnerability.canonical_id} affects {product.name}",
+                    message=f"Matched {component.name} {component.version or ''}".strip(),
+                    payload={
+                        "vulnerability_id": str(vulnerability.id),
+                        "canonical_id": vulnerability.canonical_id,
+                        "severity": vulnerability.severity.value,
+                        "known_exploited": vulnerability.is_known_exploited,
+                    },
+                    product_id=product.id,
+                    entity_type="vulnerability",
+                    entity_id=vulnerability.id,
+                )
+                create_task_for_finding(
+                    db,
+                    product=product,
+                    association=association,
+                    vulnerability=vulnerability,
+                    component=component,
+                    actor_id=actor_id,
+                )
             if vulnerability.is_known_exploited:
                 _notify_once(
                     db,
@@ -234,6 +271,7 @@ def sync_sbom_vulnerabilities(
                 )
 
     _store_sync_evidence(db, organisation_id, product, sbom, report, actor_id)
+    mark_scanned()
     report.duration_ms = int((time.monotonic() - started) * 1000)
     db.flush()
     return report
@@ -393,7 +431,7 @@ def _upsert_association(
     component: SBOMComponent,
     vulnerability: Vulnerability,
     matched_range: str | None,
-) -> ProductVulnerability:
+) -> tuple[ProductVulnerability, bool]:
     association = db.execute(
         select(ProductVulnerability).where(
             ProductVulnerability.component_id == component.id,
@@ -402,6 +440,7 @@ def _upsert_association(
     ).scalar_one_or_none()
     fixed = _best_fixed_version(vulnerability, component.version)
     now = datetime.now(UTC)
+    created = association is None
     if association is None:
         association = ProductVulnerability(
             organisation_id=organisation_id,
@@ -425,7 +464,7 @@ def _upsert_association(
         association.fixed_version = fixed or association.fixed_version
         association.sbom_id = sbom.id
         db.flush()
-    return association
+    return association, created
 
 
 def _best_fixed_version(vulnerability: Vulnerability, installed: str | None) -> str | None:

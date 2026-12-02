@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Archive, ArrowLeft, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 
 import { useAuth } from "@/components/auth";
+import { ProductIntelligence } from "@/components/intelligence/product-intelligence";
 import { api, errorMessage } from "@/lib/api";
 import type {
   Page,
@@ -34,7 +35,7 @@ import {
   Tabs,
 } from "@/components/ui/states";
 
-type TabValue = "overview" | "versions" | "sboms" | "vulnerabilities" | "compliance" | "history";
+type TabValue = "overview" | "intelligence" | "versions" | "sboms" | "vulnerabilities" | "compliance" | "history";
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
@@ -175,6 +176,7 @@ export default function ProductDetailPage() {
           onChange={setTab}
           options={[
             { value: "overview", label: "Overview" },
+            { value: "intelligence", label: "Risk & attack surface" },
             { value: "versions", label: "Versions", count: versions.data?.length },
             { value: "sboms", label: "SBOMs", count: sboms.data?.total },
             { value: "vulnerabilities", label: "Vulnerabilities", count: findings.data?.total },
@@ -237,6 +239,10 @@ export default function ProductDetailPage() {
               </CardContent>
             </Card>
           </div>
+        ) : null}
+
+        {tab === "intelligence" ? (
+          <ProductIntelligence productId={productId} canWrite={can("product:write")} />
         ) : null}
 
         {tab === "versions" ? (

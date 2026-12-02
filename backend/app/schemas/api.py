@@ -19,6 +19,7 @@ from app.models.enums import (
     IncidentType,
     MembershipStatus,
     NotificationType,
+    ProductCriticality,
     ProductStatus,
     ReachabilityLevel,
     ReportStatus,
@@ -29,6 +30,7 @@ from app.models.enums import (
     Severity,
     VEXFormat,
     VEXStatus,
+    VerificationLevel,
 )
 
 T = TypeVar("T")
@@ -36,6 +38,23 @@ T = TypeVar("T")
 
 class ORMModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+
+# ---------------------------------------------------------------------------
+# Request-model helpers
+# ---------------------------------------------------------------------------
+class BlankStringsToNone(BaseModel):
+    """Treat an untouched HTML form input ("") as an absent value.
+
+    Browsers submit every enabled input, so an empty optional text box arrives
+    as "" instead of null.  Without this, optional columns store "" and later
+    look like real values in exports and evidence records.
+    """
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _blank_string_is_none(cls, value: Any) -> Any:
+        return None if isinstance(value, str) and not value.strip() else value
 
 
 class Page(BaseModel, Generic[T]):
@@ -127,7 +146,7 @@ class OrganisationCreate(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
 
 
-class OrganisationUpdate(BaseModel):
+class OrganisationUpdate(BlankStringsToNone):
     name: str | None = Field(default=None, min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
 
@@ -189,7 +208,7 @@ class TokenResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Products
 # ---------------------------------------------------------------------------
-class ProductCreate(BaseModel):
+class ProductCreate(BlankStringsToNone):
     name: str = Field(min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=10000)
     manufacturer: str | None = Field(default=None, max_length=200)
@@ -200,9 +219,11 @@ class ProductCreate(BaseModel):
     operating_systems: list[str] = Field(default_factory=list, max_length=30)
     deployment_model: str | None = Field(default=None, max_length=120)
     technical_contact: EmailStr | None = None
+    criticality: ProductCriticality = ProductCriticality.MEDIUM
+    internet_exposed: bool = False
 
 
-class ProductUpdate(BaseModel):
+class ProductUpdate(BlankStringsToNone):
     name: str | None = Field(default=None, min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=10000)
     manufacturer: str | None = Field(default=None, max_length=200)
@@ -214,6 +235,8 @@ class ProductUpdate(BaseModel):
     deployment_model: str | None = Field(default=None, max_length=120)
     technical_contact: EmailStr | None = None
     status: ProductStatus | None = None
+    criticality: ProductCriticality | None = None
+    internet_exposed: bool | None = None
 
 
 class ProductOut(ORMModel):
@@ -230,6 +253,8 @@ class ProductOut(ORMModel):
     deployment_model: str | None
     technical_contact: str | None
     status: ProductStatus
+    criticality: ProductCriticality = ProductCriticality.MEDIUM
+    internet_exposed: bool = False
     created_at: datetime
     updated_at: datetime
     sbom_count: int = 0
@@ -238,7 +263,7 @@ class ProductOut(ORMModel):
     open_assessments: int = 0
 
 
-class ProductVersionCreate(BaseModel):
+class ProductVersionCreate(BlankStringsToNone):
     version: str = Field(min_length=1, max_length=100)
     release_date: date | None = None
     notes: str | None = Field(default=None, max_length=5000)
@@ -305,6 +330,7 @@ class SBOMOut(ORMModel):
     metadata_extra: dict[str, Any]
     created_at: datetime
     parsed_at: datetime | None
+    scanned_at: datetime | None = None
 
 
 class SBOMDetail(SBOMOut):
@@ -399,7 +425,7 @@ class SyncResultOut(BaseModel):
 # ---------------------------------------------------------------------------
 # Assessments and VEX
 # ---------------------------------------------------------------------------
-class AssessmentCreate(BaseModel):
+class AssessmentCreate(BlankStringsToNone):
     product_id: uuid.UUID
     vulnerability_id: uuid.UUID
     component_id: uuid.UUID | None = None
@@ -412,7 +438,7 @@ class AssessmentCreate(BaseModel):
     source_refs: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
 
 
-class AssessmentUpdate(BaseModel):
+class AssessmentUpdate(BlankStringsToNone):
     status: AssessmentStatus | None = None
     confidence: Confidence | None = None
     reachability: ReachabilityLevel | None = None
@@ -459,7 +485,7 @@ class AssessmentOut(ORMModel):
     product_name: str | None = None
 
 
-class VEXCreate(BaseModel):
+class VEXCreate(BlankStringsToNone):
     product_id: uuid.UUID
     vulnerability_id: uuid.UUID
     component_id: uuid.UUID | None = None
@@ -471,7 +497,7 @@ class VEXCreate(BaseModel):
     author: str | None = Field(default=None, max_length=200)
 
 
-class VEXUpdate(BaseModel):
+class VEXUpdate(BlankStringsToNone):
     status: VEXStatus | None = None
     justification: str | None = Field(default=None, max_length=80)
     impact_statement: str | None = Field(default=None, max_length=10000)
@@ -511,7 +537,7 @@ class VEXValidationOut(BaseModel):
 # ---------------------------------------------------------------------------
 # Evidence
 # ---------------------------------------------------------------------------
-class EvidenceCreate(BaseModel):
+class EvidenceCreate(BlankStringsToNone):
     evidence_type: EvidenceType
     title: str = Field(min_length=3, max_length=300)
     source: str = Field(min_length=2, max_length=200)
@@ -585,6 +611,9 @@ class ComplianceMappingOut(ORMModel):
     notes: str | None
     evidence_ids: list[str]
     assessed_at: datetime | None
+    verification_level: VerificationLevel = VerificationLevel.NOT_ASSESSED
+    responsible_person: str | None = None
+    last_reviewed_at: datetime | None = None
     updated_at: datetime
     requirement: RequirementOut | None = None
 
@@ -593,6 +622,8 @@ class ComplianceMappingUpdate(BaseModel):
     status: ComplianceStatus
     notes: str | None = Field(default=None, max_length=10000)
     evidence_ids: list[str] = Field(default_factory=list, max_length=100)
+    verification_level: VerificationLevel | None = None
+    responsible_person: str | None = Field(default=None, max_length=200)
 
 
 class ProductComplianceOut(BaseModel):
@@ -605,7 +636,7 @@ class ProductComplianceOut(BaseModel):
 # ---------------------------------------------------------------------------
 # Incidents and reports
 # ---------------------------------------------------------------------------
-class IncidentCreate(BaseModel):
+class IncidentCreate(BlankStringsToNone):
     title: str = Field(min_length=3, max_length=300)
     description: str = Field(min_length=10, max_length=20000)
     incident_type: IncidentType = IncidentType.VULNERABILITY
@@ -621,7 +652,7 @@ class IncidentCreate(BaseModel):
     corrective_measure_available_at: datetime | None = None
 
 
-class IncidentUpdate(BaseModel):
+class IncidentUpdate(BlankStringsToNone):
     title: str | None = Field(default=None, min_length=3, max_length=300)
     description: str | None = Field(default=None, min_length=10, max_length=20000)
     severity: Severity | None = None
@@ -635,7 +666,7 @@ class IncidentUpdate(BaseModel):
     corrective_measure_available_at: datetime | None = None
 
 
-class TimelineCreate(BaseModel):
+class TimelineCreate(BlankStringsToNone):
     event_type: str = Field(default="note", max_length=60)
     title: str = Field(min_length=3, max_length=300)
     description: str | None = Field(default=None, max_length=10000)

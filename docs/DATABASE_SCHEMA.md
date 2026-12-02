@@ -30,7 +30,7 @@ Roles: `super_admin`, `org_admin`, `security_analyst`, `compliance_officer`, `vi
 |---|---|---|
 | `products` | Product record | `(organisation_id, name, version)` unique; status `active`/`archived` |
 | `product_versions` | Released versions | `(product_id, version)` unique |
-| `sboms` | Imported or generated SBOM | `sha256` stored; `format`, `spec_version`, `source` (`upload`/`syft`/`cdxgen`), `status`, component count, raw file path |
+| `sboms` | Imported or generated SBOM | `sha256` stored; `format`, `spec_version`, `source` (`upload`/`syft`/`cdxgen`), `status`, component count, raw file path, `scanned_at` (null until a vulnerability sync ran against this document) |
 | `sbom_components` | Normalised component | `(sbom_id, purl_key)` unique; `purl`, `ecosystem`, `supplier`, licences, hashes, `is_direct` |
 | `component_dependencies` | Dependency edges | unique `(sbom_id, parent_key, child_key)` |
 
@@ -53,6 +53,13 @@ correlation key on.
 | Table | Purpose | Key constraints |
 |---|---|---|
 | `exploitability_assessments` | Evidence-backed judgement | `(product_id, vulnerability_id)` current row unique; status, confidence, reachability, factors (JSON), reasoning, source refs, analyst notes, reviewer, review status |
+
+Auto-generated assessments are keyed on the *package identity* of the matched
+component, not on `component_id`. The same package can appear in several SBOMs
+of one product (re-uploads, per-version documents), and keying on the component
+row would create one assessment per duplicate instead of one per finding. A
+resync therefore updates the existing row; auto rows that no longer match any
+component of the product are deleted.
 | `vex_statements` | VEX record | `(product_id, vulnerability_id, version)` unique; format `cyclonedx`/`csaf`, status, justification, reviewer, export hash |
 | `evidence` | Immutable-ish evidence object | `sha256` indexed; type, source, source URL, collected_at, content or object path, related vulnerability/assessment, collection method |
 | `audit_logs` | Append-only audit trail | action, entity type/id, actor, IP, metadata JSON |
@@ -69,7 +76,20 @@ correlation key on.
 | `regulatory_reports` | Report drafts and versions | `(incident_id, report_type, version)` unique; status, content JSON, hash, submitted_at, submission reference |
 | `notifications` | In-app alerts | user, organisation, kind, title, body, read_at |
 | `integration_configurations` | Per-org integration settings | `(organisation_id, kind)` unique; enabled flag, non-secret config JSON |
-| `background_jobs` | Job bookkeeping | kind, status, payload, result, error, timings |
+| `background_jobs` | Job bookkeeping | kind, status, payload, result, error, timings; an in-flight row per kind/org is the scheduler's concurrency guard |
+
+## Continuous intelligence
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `product_risk_snapshots` | Point-in-time risk score | `product_id`, score, band, model, counts and explanation JSON, `trigger` (`manual`/`scheduled`/`sync`), `computed_at` |
+| `remediation_tasks` | Actionable fix work | `(product_id, vulnerability_id, component_id)` unique; status, priority, action, recommended/installed version, assignee, due date, verification note and timestamp |
+| `security_events` | Durable event feed | organisation, `event_type`, severity, title, message, payload JSON, product/entity references, `created_at`; read by the SSE stream |
+| `compliance_mappings.verification_level` | Evidence strength per requirement | `not_assessed` → `claimed` → `evidence_linked` → `analyst_reviewed` → `independently_assessed`; a level above `claimed` requires linked evidence |
+
+`product_risk_snapshots` is append-only: recomputing writes a new row so the trend
+series survives recalculation. `remediation_tasks` is idempotent by the unique
+key, which lets `POST /products/{id}/remediation/backfill` be re-run safely.
 
 ## Indexes worth knowing
 

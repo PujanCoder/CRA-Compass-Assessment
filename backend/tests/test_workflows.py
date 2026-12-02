@@ -411,3 +411,38 @@ def test_evidence_integrity_detects_tampering(client):
     assert tampered.json()["intact"] is False
     assert tampered.json()["verification_status"] == "tampered"
     assert tampered.json()["stored_sha256"] != tampered.json()["computed_sha256"]
+
+
+def test_blank_optional_product_fields_are_accepted(client, stub):  # noqa: F811
+    """An untouched optional input posts as "", which must not fail validation."""
+    headers, _, _ = _prepare(client)
+    response = client.post(
+        "/api/v1/products",
+        json={
+            "name": "Blank Fields Product",
+            "version": "1.0.0",
+            "technical_contact": "",
+            "manufacturer": "",
+            "description": "",
+        },
+        headers=headers,
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["technical_contact"] is None
+    assert body["manufacturer"] is None
+
+    patched = client.patch(
+        f"/api/v1/products/{body['id']}",
+        json={"technical_contact": ""},
+        headers=headers,
+    )
+    assert patched.status_code == 200, patched.text
+    assert patched.json()["technical_contact"] is None
+
+    rejected = client.post(
+        "/api/v1/products",
+        json={"name": "Bad Contact", "version": "1.0.0", "technical_contact": "not-an-email"},
+        headers=headers,
+    )
+    assert rejected.status_code == 422

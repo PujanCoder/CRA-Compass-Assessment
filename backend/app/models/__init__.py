@@ -20,6 +20,7 @@ from app.models.core import (
     User,
     UserSession,
 )
+from app.models.intelligence import ProductRiskSnapshot, RemediationTask, SecurityEvent
 from app.models.product import ComponentDependency, Product, ProductVersion, SBOM, SBOMComponent
 from app.models.security import (
     Evidence,
@@ -37,6 +38,7 @@ __all__ = [
     "IncidentTimeline", "IntegrationConfiguration", "Notification", "Organisation",
     "OrganisationMembership", "PasswordResetToken", "Product", "ProductVersion",
     "ProductVulnerability", "RegulatoryReport", "SBOM", "SBOMComponent", "SecurityIncident",
+    "ProductRiskSnapshot", "RemediationTask", "SecurityEvent",
     "SourceSyncState", "User", "UserSession", "VEXStatement", "Vulnerability",
     "VulnerabilityCache", "VulnerabilitySourceRecord",
 ]

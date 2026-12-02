@@ -141,6 +141,45 @@ The running build exposes **86 operations**.
 | `POST` | `/api/v1/reports/{report_id}/submit` | Submit Report |
 | `POST` | `/api/v1/reports/{report_id}/transition` | Transition Report |
 
+### Continuous intelligence: risk, remediation, attack surface and monitoring
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/products/{product_id}/risk` | Contextual risk score with per-finding factors and recommendations |
+| `GET` | `/api/v1/products/{product_id}/risk/history` | Stored risk snapshots (`limit` 1-365, default 30) |
+| `POST` | `/api/v1/products/{product_id}/risk/recompute` | Persist a snapshot and return it |
+| `GET` | `/api/v1/remediation` | Remediation tasks (`status`, `priority`, `product_id`, pagination) |
+| `GET` | `/api/v1/remediation/{task_id}` | One remediation task |
+| `PATCH` | `/api/v1/remediation/{task_id}` | Update status, assignee, priority or note |
+| `POST` | `/api/v1/remediation/{task_id}/verify` | Re-check the installed version against the fix |
+| `POST` | `/api/v1/products/{product_id}/remediation/backfill` | Create tasks for existing open findings (idempotent) |
+| `GET` | `/api/v1/products/{product_id}/attack-surface` | Entry points, dependency paths and critical components |
+| `POST` | `/api/v1/products/{product_id}/reachability` | Upload a source ZIP for import/call-path evidence |
+| `GET` | `/api/v1/products/{product_id}/reachability/tools` | Which optional analysers are installed |
+| `GET` | `/api/v1/sboms/{sbom_id}/graph` | Component dependency graph |
+| `GET` | `/api/v1/sboms/{sbom_id}/supply-chain` | Licence and supplier summary |
+| `GET` | `/api/v1/sboms/{sbom_id}/diff/{other_id}` | Version, licence and finding differences |
+| `GET` | `/api/v1/products/{product_id}/compliance/readiness` | Requirement gaps and evidence completeness |
+| `GET` | `/api/v1/products/{product_id}/compliance/export` | Readiness export (`format=json|csv`) |
+| `POST` | `/api/v1/assistant/ask` | Deterministic, record-grounded question answering |
+| `GET` | `/api/v1/assistant/capabilities` | Supported question shapes |
+| `GET` | `/api/v1/system/sources/health` | Per-source availability, staleness and cache size |
+| `GET` | `/api/v1/system/scheduler` | Background scheduler state and the ten latest jobs |
+| `POST` | `/api/v1/system/sync/run` | Trigger an organisation-wide sync cycle |
+| `GET` | `/api/v1/system/events` | Durable security event log (`limit`, `after`) |
+| `GET` | `/api/v1/system/events/stream` | Server-sent events; reconnects replay missed events |
+
+Notes on response semantics that clients rely on:
+
+- Risk counts (`counts.critical`, `counts.high`) are **risk bands**, not CVSS severities. The
+  severity distribution is served by `/api/v1/dashboard/overview`.
+- `GET /api/v1/sboms/{a}/diff/{b}` reports `summary.vulnerability_comparison`. It is
+  `both_scanned` only when both documents have a `scanned_at` timestamp; otherwise it is
+  `not_comparable`, the new/resolved lists are empty, and `note` explains why. An unscanned
+  document must never be presented as "all findings resolved".
+- `POST /api/v1/system/sync/run` returns `202` with a job id when a cycle starts, or `200`
+  with `skipped` when a cycle is already running.
+
 ### Dashboard, notifications, audit, integrations and system status
 
 | Method | Path | Purpose |

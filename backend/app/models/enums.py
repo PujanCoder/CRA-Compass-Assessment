@@ -181,3 +181,79 @@ class JobStatus(StrEnum):
     RUNNING = "running"
     SUCCEEDED = "succeeded"
     FAILED = "failed"
+
+
+class ProductCriticality(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class RiskBand(StrEnum):
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+    INFO = "info"
+
+
+class RemediationStatus(StrEnum):
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    BLOCKED = "blocked"
+    RESOLVED = "resolved"
+    VERIFIED = "verified"
+    ACCEPTED_RISK = "accepted_risk"
+    WITHDRAWN = "withdrawn"
+
+
+class RemediationAction(StrEnum):
+    UPGRADE = "upgrade"
+    PATCH = "patch"
+    MITIGATE = "mitigate"
+    REPLACE = "replace"
+    ACCEPT = "accept"
+
+
+class VerificationLevel(StrEnum):
+    """How far a compliance assertion has been substantiated.
+
+    Ordered from weakest to strongest; never promoted automatically.
+    """
+
+    NOT_ASSESSED = "not_assessed"
+    SELF_DECLARED = "self_declared"
+    EVIDENCE_SUBMITTED = "evidence_submitted"
+    TECHNICALLY_VERIFIED = "technically_verified"
+    INDEPENDENTLY_ASSESSED = "independently_assessed"
+
+
+class AttackSurfaceKind(StrEnum):
+    ENTRY_POINT = "entry_point"
+    SERVICE = "service"
+    DATA_STORE = "data_store"
+    LIBRARY = "library"
+    EXTERNAL_SERVICE = "external_service"
+
+
+class SecurityEventType(StrEnum):
+    VULNERABILITY_DISCOVERED = "vulnerability_discovered"
+    KEV_MATCH = "kev_match"
+    RISK_CHANGED = "risk_changed"
+    REMEDIATION_CREATED = "remediation_created"
+    REMEDIATION_VERIFIED = "remediation_verified"
+    SYNC_COMPLETED = "sync_completed"
+    INCIDENT_DEADLINE = "incident_deadline"
+    COMPLIANCE_GAP = "compliance_gap"
+    SYSTEM = "system"
+
+
+class ReachabilityMethod(StrEnum):
+    """How a reachability conclusion was produced."""
+
+    DEPENDENCY_PRESENCE = "dependency_presence"
+    PYTHON_IMPORT_ANALYSIS = "python_import_analysis"
+    PYTHON_CALL_ANALYSIS = "python_call_analysis"
+    SEMGREP = "semgrep"
+    MANUAL = "manual"
