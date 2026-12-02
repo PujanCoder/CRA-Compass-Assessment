@@ -49,6 +49,7 @@ temporary storage root. Nothing in the suite performs a network call.
 | `tests/unit/utils.test.ts` | Date, relative-time, label and percentage formatting. |
 | `tests/unit/intelligence.test.tsx` | Risk panel, compliance readiness, system health and live event components: loading, empty, error and populated states against stubbed API payloads. |
 | `tests/e2e/workflows.spec.ts` | Public landing page, login rejection, register → dashboard → product creation, sign-out and route protection. |
+| `tests/e2e/intelligence.spec.ts` | SBOM comparison with unscanned documents (never reports findings as resolved), product risk tab and system health panel rendered from the API. |
 
 ## Security scanning
 

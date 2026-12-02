@@ -24,6 +24,8 @@ npm run lint && npx tsc --noEmit
 npm run test -- --run
 npx next build && BACKEND_URL=http://127.0.0.1:12001 npx next start -p 12000
 E2E_BASE_URL=http://127.0.0.1:12000 npx playwright test   # needs both servers up
+#   the suite registers users, so start uvicorn with AUTH_RATE_LIMIT_REQUESTS=400
+#   (default 20/min/IP) or repeated runs fail with 429 on /auth/register
 ```
 
 ## Environment facts (this workspace)
