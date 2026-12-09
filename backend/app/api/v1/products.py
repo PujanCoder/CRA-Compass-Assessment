@@ -49,14 +49,20 @@ def _counts(db: Session, organisation_id: uuid.UUID) -> dict[str, dict[uuid.UUID
     )
     vulnerabilities: dict[uuid.UUID, int] = dict(
         db.execute(
-            select(ProductVulnerability.product_id, func.count())
+            select(
+                ProductVulnerability.product_id,
+                func.count(func.distinct(ProductVulnerability.vulnerability_id)),
+            )
             .where(ProductVulnerability.organisation_id == organisation_id)
             .group_by(ProductVulnerability.product_id)
         ).tuples().all()
     )
     critical: dict[uuid.UUID, int] = dict(
         db.execute(
-            select(ProductVulnerability.product_id, func.count())
+            select(
+                ProductVulnerability.product_id,
+                func.count(func.distinct(ProductVulnerability.vulnerability_id)),
+            )
             .join(Vulnerability, Vulnerability.id == ProductVulnerability.vulnerability_id)
             .where(
                 ProductVulnerability.organisation_id == organisation_id,

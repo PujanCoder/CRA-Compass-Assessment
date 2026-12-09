@@ -357,7 +357,10 @@ def list_jobs(
 # ---------------------------------------------------------------------------
 def _severity_distribution(db: Session, organisation_id: uuid.UUID) -> dict[str, int]:
     rows = db.execute(
-        select(Vulnerability.severity, func.count())
+        select(
+            Vulnerability.severity,
+            func.count(func.distinct(ProductVulnerability.vulnerability_id)),
+        )
         .join(ProductVulnerability, ProductVulnerability.vulnerability_id == Vulnerability.id)
         .where(ProductVulnerability.organisation_id == organisation_id)
         .group_by(Vulnerability.severity)
@@ -370,19 +373,26 @@ def _severity_distribution(db: Session, organisation_id: uuid.UUID) -> dict[str,
 
 def _trend(db: Session, organisation_id: uuid.UUID, weeks: int = 12) -> list[dict]:
     since = datetime.now(UTC) - timedelta(weeks=weeks)
-    rows = db.execute(
-        select(ProductVulnerability.first_seen_at, Vulnerability.severity)
-        .join(Vulnerability, Vulnerability.id == ProductVulnerability.vulnerability_id)
-        .where(
-            ProductVulnerability.organisation_id == organisation_id,
-            ProductVulnerability.first_seen_at >= since,
+    # One finding is counted once, on the day it was first seen for any product.
+    first_seen = (
+        select(
+            ProductVulnerability.vulnerability_id.label("vulnerability_id"),
+            func.min(ProductVulnerability.first_seen_at).label("first_seen_at"),
         )
+        .where(ProductVulnerability.organisation_id == organisation_id)
+        .group_by(ProductVulnerability.vulnerability_id)
+        .subquery()
+    )
+    rows = db.execute(
+        select(first_seen.c.first_seen_at, Vulnerability.severity)
+        .join(Vulnerability, Vulnerability.id == first_seen.c.vulnerability_id)
+        .where(first_seen.c.first_seen_at >= since)
     ).all()
     buckets: dict[str, dict[str, int]] = defaultdict(lambda: {"critical": 0, "high": 0, "other": 0})
-    for first_seen, severity in rows:
-        if first_seen is None:
+    for seen_at, severity in rows:
+        if seen_at is None:
             continue
-        key = first_seen.strftime("%Y-W%W")
+        key = seen_at.strftime("%Y-W%W")
         if severity is Severity.CRITICAL:
             buckets[key]["critical"] += 1
         elif severity is Severity.HIGH:
@@ -622,7 +632,10 @@ def dashboard_product(
     product = get_product(db, context.organisation_id, product_id)
     org_id = context.organisation_id
     severity_rows = db.execute(
-        select(Vulnerability.severity, func.count())
+        select(
+            Vulnerability.severity,
+            func.count(func.distinct(ProductVulnerability.vulnerability_id)),
+        )
         .join(ProductVulnerability, ProductVulnerability.vulnerability_id == Vulnerability.id)
         .where(
             ProductVulnerability.organisation_id == org_id,

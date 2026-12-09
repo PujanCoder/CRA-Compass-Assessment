@@ -300,6 +300,13 @@ export interface Requirement {
   sort_order: number;
 }
 
+export type VerificationLevel =
+  | "not_assessed"
+  | "self_declared"
+  | "evidence_submitted"
+  | "technically_verified"
+  | "independently_assessed";
+
 export interface ComplianceMapping {
   id: string;
   product_id: string;
@@ -307,6 +314,9 @@ export interface ComplianceMapping {
   status: ComplianceStatus;
   notes: string | null;
   evidence_ids: string[];
+  verification_level: VerificationLevel;
+  responsible_person: string | null;
+  review_date: string | null;
   assessed_at: string | null;
   updated_at: string;
   requirement: Requirement | null;
@@ -484,4 +494,134 @@ export interface SyncReport {
     message: string | null;
     cached_entries: number;
   }[];
+}
+
+export interface CraCategory {
+  id: string;
+  code: string;
+  annex: string;
+  annex_class: string | null;
+  item_number: number;
+  name: string;
+  source_url: string;
+  document_version: string;
+  last_verified_at: string;
+}
+
+export interface CraReasoning {
+  rule: string;
+  citation: string;
+  outcome: string;
+  detail: string;
+}
+
+export interface CraProfile {
+  id: string;
+  product_id: string;
+  version: number;
+  is_current: boolean;
+  economic_operator_role: string;
+  product_nature: string;
+  has_data_connection: boolean;
+  placed_on_eu_market: boolean;
+  commercial_activity: boolean;
+  remote_data_processing: boolean;
+  foss_not_monetised: boolean;
+  excluded_mdr: boolean;
+  excluded_ivdr: boolean;
+  excluded_vehicles: boolean;
+  excluded_aviation: boolean;
+  excluded_marine: boolean;
+  excluded_spare_parts: boolean;
+  excluded_national_security: boolean;
+  category_id: string | null;
+  harmonised_standards_applied: boolean | null;
+  foss_documentation_public: boolean;
+  applicability: "in_scope" | "out_of_scope" | "needs_review";
+  classification: "default" | "important_class_i" | "important_class_ii" | "critical" | "needs_review";
+  conformity_route:
+    | "internal_control"
+    | "eu_type_examination"
+    | "full_quality_assurance"
+    | "certification_scheme"
+    | "not_applicable"
+    | "undetermined";
+  confidence: "high" | "medium" | "low" | "unknown";
+  reasoning: CraReasoning[];
+  open_questions: string[];
+  missing_information: string[];
+  review_status: "pending" | "approved" | "rejected" | "changes_requested";
+  reviewed_at: string | null;
+  reviewer_notes: string | null;
+  source_url: string;
+  source_document_version: string;
+  created_at: string;
+  category: CraCategory | null;
+}
+
+export interface CraProfilePage {
+  current: CraProfile | null;
+  history: CraProfile[];
+  disclaimer: string;
+}
+
+export interface CraProfileFacts {
+  economic_operator_role: string;
+  product_nature: string;
+  has_data_connection: boolean;
+  placed_on_eu_market: boolean;
+  commercial_activity: boolean;
+  remote_data_processing: boolean;
+  foss_not_monetised: boolean;
+  excluded_mdr: boolean;
+  excluded_ivdr: boolean;
+  excluded_vehicles: boolean;
+  excluded_aviation: boolean;
+  excluded_marine: boolean;
+  excluded_spare_parts: boolean;
+  excluded_national_security: boolean;
+  category_id: string | null;
+  harmonised_standards_applied: boolean | null;
+  foss_documentation_public: boolean;
+  notes?: string | null;
+}
+
+export interface ReleasePolicy {
+  id: string;
+  name: string;
+  description: string | null;
+  is_default: boolean;
+  require_sbom: boolean;
+  require_scanned_sbom: boolean;
+  max_critical: number;
+  max_high: number;
+  max_kev: number;
+  min_requirement_coverage: number;
+  require_no_overdue_remediation: boolean;
+  require_reviewer_approval: boolean;
+  created_at: string;
+}
+
+export interface ReleaseCheck {
+  key: string;
+  label: string;
+  status: "pass" | "warn" | "fail" | "not_applicable";
+  detail: string;
+  citation: string | null;
+}
+
+export interface ReleaseAssessment {
+  id: string;
+  product_id: string;
+  product_version: string;
+  policy_id: string | null;
+  status: "pending_assessment" | "ready" | "ready_with_accepted_risks" | "blocked" | "approved";
+  checks: ReleaseCheck[];
+  summary: string;
+  metrics: Record<string, string | number | null>;
+  accepted_risks: { id?: string; reason?: string }[];
+  approved_at: string | null;
+  approval_notes: string | null;
+  created_at: string;
+  product_name: string | null;
 }

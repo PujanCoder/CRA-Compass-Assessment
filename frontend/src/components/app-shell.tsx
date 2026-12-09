@@ -18,9 +18,11 @@ import {
   Moon,
   ScrollText,
   Settings,
+  Wrench,
   Shield,
   ShieldAlert,
   Sun,
+  Rocket,
   X,
 } from "lucide-react";
 
@@ -40,6 +42,8 @@ const NAV_GROUPS = [
     items: [
       { href: "/products", label: "Products", icon: Boxes },
       { href: "/sboms", label: "SBOMs", icon: Layers },
+      { href: "/remediation", label: "Remediation", icon: Wrench },
+      { href: "/releases", label: "Release gate", icon: Rocket },
       { href: "/vulnerabilities", label: "Vulnerabilities", icon: Bug },
       { href: "/assessments", label: "Exploitability", icon: Fingerprint },
       { href: "/vex", label: "VEX statements", icon: ClipboardCheck },

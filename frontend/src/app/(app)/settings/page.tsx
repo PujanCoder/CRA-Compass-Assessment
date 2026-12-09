@@ -12,9 +12,10 @@ import { formatDateTime, humanise } from "@/lib/utils";
 import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, Select, Textarea } from "@/components/ui/primitives";
 import { Dialog } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow, TableSkeleton } from "@/components/ui/table";
+import { SystemHealth } from "@/components/intelligence/system-health";
 import { ErrorState, PageHeader, Pagination, StatusBadge, Tabs } from "@/components/ui/states";
 
-type TabValue = "organisation" | "members" | "integrations" | "audit" | "demo";
+type TabValue = "organisation" | "members" | "integrations" | "system" | "audit" | "demo";
 
 const ROLES = ["org_admin", "security_analyst", "compliance_officer", "viewer"];
 
@@ -141,6 +142,7 @@ export default function SettingsPage() {
           { value: "organisation", label: "Organisation" },
           { value: "members", label: "Members" },
           { value: "integrations", label: "Integrations" },
+          { value: "system", label: "System health" },
           { value: "audit", label: "Audit history" },
           { value: "demo", label: "Demo & tools" },
         ]}
@@ -322,6 +324,10 @@ export default function SettingsPage() {
               </>
             ) : null}
           </div>
+        ) : null}
+
+        {tab === "system" ? (
+          <SystemHealth />
         ) : null}
 
         {tab === "audit" ? (

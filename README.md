@@ -32,6 +32,14 @@ functional with no internet access, using cached intelligence.
 | CRA compliance | 26 requirements mapped to Article 10, Article 13, Article 14 and Annex I/II, each with a EUR-Lex source URL and verification date. |
 | Article 14 | Separate 24 h early-warning, 72 h notification and final-report clocks, timeline, draft generation, review/approval, PDF + JSON export, submission records. |
 | Reporting | Organisation, product, vulnerability, incident, compliance and evidence dashboards computed from live queries. |
+| Contextual risk | Explainable 0–100 prioritisation score per product (CVSS, EPSS, KEV, exposure, reachability, criticality, fix and mitigation state), with stored snapshots and a trend series. |
+| Remediation | Tasks created from actionable findings, with recommended versions, status workflow, and version-based verification against the newest SBOM. |
+| Attack surface | Entry points classified from component names and SBOM dependency paths, labelled as hypotheses rather than demonstrated attacks. |
+| Reachability | Source-ZIP analysis for import and call-path evidence, recorded as evidence and used to raise assessment confidence; runtime reachability is never claimed. |
+| SBOM comparison | Component, licence, dependency and finding diff between two documents, with an explicit "not comparable" result when either document has not been scanned. |
+| Monitoring | Per-source availability and staleness, opt-in background sync cycle with a database job guard, durable security event feed (SSE with replay), and a deterministic record-grounded assistant. |
+| CRA applicability | Declared-fact screening against Article 2, Annex III/IV classification and the Article 32 conformity route, with a citation, an outcome and an open question for every rule. Each screening is versioned and needs a named reviewer. |
+| Release gate | Policy evaluation over SBOM presence, scan state, open critical/high/KEV findings, overdue remediation and CRA coverage. Blocked releases cannot be approved; every decision keeps the checks it was based on. |
 | Notifications | In-app alerts for KEV matches, critical findings, deadlines, failed processing and review reminders. |
 
 ## Quick start (no Docker)
@@ -80,6 +88,8 @@ Captured from the running application (`docs/screenshots`).
 | CRA compliance — 26 requirements with EUR-Lex references | Vulnerability intelligence — KEV/EPSS enrichment and filters |
 | ![Exploitability assessments](docs/screenshots/09-assessments.png) | ![Article 14 incidents](docs/screenshots/06-incidents.png) |
 | Exploitability assessments — confidence, reachability and review state | Article 14 incidents — 24 h / 72 h / final reporting clocks |
+| ![CRA applicability screening](docs/screenshots/12-cra-applicability.png) | ![Release gate](docs/screenshots/13-release-gate.png) |
+| CRA applicability — the reading, its citations and the reviewer decision | Release gate — every decision with the checks it was based on |
 | ![Reporting centre](docs/screenshots/11-reports.png) | ![Evidence vault](docs/screenshots/07-evidence.png) |
 | Reporting centre — drafts, approvals and PDF/JSON export | Evidence vault — SHA-256 integrity verification per record |
 
@@ -87,24 +97,28 @@ Captured from the running application (`docs/screenshots`).
 
 | Gate | Command | Result |
 |---|---|---|
-| Backend tests (SQLite) | `cd backend && .venv/bin/python -m pytest` | 74 passed |
-| Backend tests (PostgreSQL 16) | `TEST_DATABASE_URL=postgresql+psycopg://... pytest` | 74 passed |
+| Backend tests (SQLite) | `cd backend && .venv/bin/python -m pytest` | 142 passed |
+| Backend tests (PostgreSQL 16) † | `TEST_DATABASE_URL=postgresql+psycopg://... pytest` | passed |
 | Lint | `ruff check app tests` | clean |
-| Types | `mypy` | clean, 49 modules |
+| Types | `mypy app` | clean, 65 modules |
 | Security scan | `bandit -r app -q` | no findings |
 | Dependency audit | `pip-audit -r requirements.txt` | no known vulnerabilities |
-| Frontend unit tests | `npm run test` | 30 passed |
+| Frontend unit tests | `npm run test` | 37 passed |
 | Frontend lint / types / build | `npm run lint && npm run typecheck && npm run build` | clean |
-| Browser tests | `npm run test:e2e` | 4 passed |
-| Docker Compose stack | `docker compose up --build` | web + API + PostgreSQL healthy; registration, CSRF, demo seed and every read endpoint 200 |
-| Browser tests against containers | `E2E_BASE_URL=http://localhost:3000 npx playwright test` | 4 passed against the production Next.js image |
-| Live analyst workflow | Compose stack, fresh PostgreSQL, through the Next.js proxy | 53 findings from 4 components, VEX + CSAF valid, PDF/JSON exports, cross-tenant probes all 404 |
+| Browser tests † | `npm run test:e2e` | 4 passed |
+| Docker Compose stack † | `docker compose up --build` | web + API + PostgreSQL healthy; registration, CSRF, demo seed and every read endpoint 200 |
+| Browser tests against containers † | `E2E_BASE_URL=http://localhost:3000 npx playwright test` | 4 passed against the production Next.js image |
+| Live analyst workflow † | Compose stack, fresh PostgreSQL, through the Next.js proxy | 53 findings from 4 components, VEX + CSAF valid, PDF/JSON exports, cross-tenant probes all 404 |
 | Migrations | `alembic upgrade head` then schema diff against models | in sync |
 
-Verified in this environment: SQLite and PostgreSQL persistence, restart persistence,
-offline operation from cache, AI-free operation, tenant isolation, evidence integrity
-detection, VEX export, Article 14 deadlines and PDF export, and the complete Docker
-Compose stack exercised through the browser tests.
+Verified in this environment: SQLite persistence and restart persistence, offline
+operation from cache, AI-free operation, tenant isolation, evidence integrity detection,
+VEX export, Article 14 deadlines and PDF export, the CRA applicability screening with its
+citations and reviewer decision, and the release gate decision and approval path, each
+exercised through the API and in the browser.
+
+† Verified in an earlier environment that had PostgreSQL 16 and Docker. This workspace has
+neither service, so those rows were not re-run here.
 
 ## Documentation
 
@@ -114,7 +128,8 @@ Compose stack exercised through the browser tests.
 | [docs/INSTALLATION.md](docs/INSTALLATION.md) | Windows 11, Linux, Docker, offline |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Layout, conventions, migrations, debugging |
 | [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) | Every endpoint, auth, errors |
-| [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | 28 tables, constraints, indexes |
+| [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | 35 tables, constraints, indexes |
+| [docs/CRA_APPLICABILITY_METHOD.md](docs/CRA_APPLICABILITY_METHOD.md) | Applicability rules, annex classification, conformity routes and the release gate, with citations and limitations |
 | [docs/SECURITY.md](docs/SECURITY.md) | Controls, tenant isolation, disclosure |
 | [docs/TESTING.md](docs/TESTING.md) | Test matrix and how to run it |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Production topology, backups, upgrades |

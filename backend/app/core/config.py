@@ -91,6 +91,21 @@ class Settings(BaseSettings):
     smtp_from: str = "no-reply@cra-compass.local"
     email_enabled: bool = False
 
+    # --- continuous monitoring -------------------------------------------
+    scheduler_enabled: bool = False
+    scheduler_interval_minutes: int = 360
+    scheduler_startup_delay_seconds: int = 30
+    scheduler_batch_products: int = 5
+    sync_query_nvd: bool = True
+    source_health_stale_hours: int = 48
+    endoflife_lookup_enabled: bool = True
+    semgrep_config: str | None = None
+
+    # --- contextual risk --------------------------------------------------
+    # JSON objects, e.g. RISK_WEIGHTS='{"kev": 30}' overrides a single weight.
+    risk_weights: str | None = None
+    risk_thresholds: str | None = None
+
     # --- optional local AI (never required) -------------------------------
     ollama_enabled: bool = False
     ollama_url: str = "http://localhost:11434"

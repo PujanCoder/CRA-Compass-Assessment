@@ -19,9 +19,11 @@ from app.api.v1 import (
     assessments,
     auth,
     compliance,
+    cra,
     demo,
     evidence,
     incidents,
+    intelligence,
     products,
     sboms,
     system,
@@ -31,8 +33,8 @@ from app.api.v1 import (
 from app.core.config import settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
-from app.db.base import Base
-from app.db.session import SessionLocal, engine
+from app.db.init import ensure_schema
+from app.db.session import SessionLocal
 from app.models import *  # noqa: F401,F403 - registers all mappers
 from app.services.cra_requirements import seed_requirements
 
@@ -64,8 +66,7 @@ limiter = SlidingWindowLimiter()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     configure_logging("DEBUG" if settings.debug else "INFO")
-    if settings.environment != "production":
-        Base.metadata.create_all(engine)
+    ensure_schema()
     with SessionLocal() as db:
         try:
             seed_requirements(db)
@@ -77,7 +78,17 @@ async def lifespan(_: FastAPI):
         "application_started",
         extra={"extra_data": {"environment": settings.environment, "offline": settings.offline_mode}},
     )
-    yield
+    if settings.scheduler_enabled and settings.environment != "test":
+        from app.services.scheduler import scheduler
+
+        scheduler.start()
+    try:
+        yield
+    finally:
+        from app.services.scheduler import scheduler
+
+        if scheduler.running:
+            scheduler.stop()
 
 
 def create_app() -> FastAPI:
@@ -203,8 +214,10 @@ def create_app() -> FastAPI:
     app.include_router(vex.router, prefix=prefix)
     app.include_router(evidence.router, prefix=prefix)
     app.include_router(compliance.router, prefix=prefix)
+    app.include_router(cra.router, prefix=prefix)
     app.include_router(incidents.router, prefix=prefix)
     app.include_router(system.router, prefix=prefix)
+    app.include_router(intelligence.router, prefix=prefix)
     app.include_router(demo.router, prefix=prefix)
     return app
 

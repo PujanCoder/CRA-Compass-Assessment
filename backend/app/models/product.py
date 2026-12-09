@@ -19,7 +19,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDMixin
 from app.models.core import enum_type
-from app.models.enums import ProductStatus, SBOMFormat, SBOMSource, SBOMStatus
+from app.models.enums import ProductCriticality, ProductStatus, SBOMFormat, SBOMSource, SBOMStatus
 from app.models.types import JSONType
 
 
@@ -47,6 +47,10 @@ class Product(Base, UUIDMixin, TimestampMixin):
     status: Mapped[ProductStatus] = mapped_column(
         enum_type(ProductStatus), default=ProductStatus.ACTIVE, nullable=False
     )
+    criticality: Mapped[ProductCriticality] = mapped_column(
+        enum_type(ProductCriticality), default=ProductCriticality.MEDIUM, nullable=False
+    )
+    internet_exposed: Mapped[bool] = mapped_column(default=False, nullable=False)
 
     organisation = relationship("Organisation", back_populates="products")
     versions: Mapped[list[ProductVersion]] = relationship(
@@ -100,6 +104,7 @@ class SBOM(Base, UUIDMixin, TimestampMixin):
     metadata_extra: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     parsed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    scanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     product: Mapped[Product] = relationship(back_populates="sboms")
     components: Mapped[list[SBOMComponent]] = relationship(

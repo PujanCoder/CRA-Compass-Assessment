@@ -12,6 +12,9 @@ from app.models.enums import (
     AssessmentStatus,
     ComplianceCategory,
     ComplianceStatus,
+    ConformityRoute,
+    CraApplicability,
+    CraClassification,
     Confidence,
     EvidenceType,
     EvidenceVerification,
@@ -19,8 +22,10 @@ from app.models.enums import (
     IncidentType,
     MembershipStatus,
     NotificationType,
+    ProductCriticality,
     ProductStatus,
     ReachabilityLevel,
+    ReleaseStatus,
     ReportStatus,
     ReportType,
     ReviewStatus,
@@ -29,6 +34,7 @@ from app.models.enums import (
     Severity,
     VEXFormat,
     VEXStatus,
+    VerificationLevel,
 )
 
 T = TypeVar("T")
@@ -36,6 +42,23 @@ T = TypeVar("T")
 
 class ORMModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+
+# ---------------------------------------------------------------------------
+# Request-model helpers
+# ---------------------------------------------------------------------------
+class BlankStringsToNone(BaseModel):
+    """Treat an untouched HTML form input ("") as an absent value.
+
+    Browsers submit every enabled input, so an empty optional text box arrives
+    as "" instead of null.  Without this, optional columns store "" and later
+    look like real values in exports and evidence records.
+    """
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _blank_string_is_none(cls, value: Any) -> Any:
+        return None if isinstance(value, str) and not value.strip() else value
 
 
 class Page(BaseModel, Generic[T]):
@@ -127,7 +150,7 @@ class OrganisationCreate(BaseModel):
     description: str | None = Field(default=None, max_length=2000)
 
 
-class OrganisationUpdate(BaseModel):
+class OrganisationUpdate(BlankStringsToNone):
     name: str | None = Field(default=None, min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
 
@@ -189,7 +212,7 @@ class TokenResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Products
 # ---------------------------------------------------------------------------
-class ProductCreate(BaseModel):
+class ProductCreate(BlankStringsToNone):
     name: str = Field(min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=10000)
     manufacturer: str | None = Field(default=None, max_length=200)
@@ -200,9 +223,11 @@ class ProductCreate(BaseModel):
     operating_systems: list[str] = Field(default_factory=list, max_length=30)
     deployment_model: str | None = Field(default=None, max_length=120)
     technical_contact: EmailStr | None = None
+    criticality: ProductCriticality = ProductCriticality.MEDIUM
+    internet_exposed: bool = False
 
 
-class ProductUpdate(BaseModel):
+class ProductUpdate(BlankStringsToNone):
     name: str | None = Field(default=None, min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=10000)
     manufacturer: str | None = Field(default=None, max_length=200)
@@ -214,6 +239,8 @@ class ProductUpdate(BaseModel):
     deployment_model: str | None = Field(default=None, max_length=120)
     technical_contact: EmailStr | None = None
     status: ProductStatus | None = None
+    criticality: ProductCriticality | None = None
+    internet_exposed: bool | None = None
 
 
 class ProductOut(ORMModel):
@@ -230,6 +257,8 @@ class ProductOut(ORMModel):
     deployment_model: str | None
     technical_contact: str | None
     status: ProductStatus
+    criticality: ProductCriticality = ProductCriticality.MEDIUM
+    internet_exposed: bool = False
     created_at: datetime
     updated_at: datetime
     sbom_count: int = 0
@@ -238,7 +267,7 @@ class ProductOut(ORMModel):
     open_assessments: int = 0
 
 
-class ProductVersionCreate(BaseModel):
+class ProductVersionCreate(BlankStringsToNone):
     version: str = Field(min_length=1, max_length=100)
     release_date: date | None = None
     notes: str | None = Field(default=None, max_length=5000)
@@ -305,6 +334,7 @@ class SBOMOut(ORMModel):
     metadata_extra: dict[str, Any]
     created_at: datetime
     parsed_at: datetime | None
+    scanned_at: datetime | None = None
 
 
 class SBOMDetail(SBOMOut):
@@ -399,7 +429,7 @@ class SyncResultOut(BaseModel):
 # ---------------------------------------------------------------------------
 # Assessments and VEX
 # ---------------------------------------------------------------------------
-class AssessmentCreate(BaseModel):
+class AssessmentCreate(BlankStringsToNone):
     product_id: uuid.UUID
     vulnerability_id: uuid.UUID
     component_id: uuid.UUID | None = None
@@ -412,7 +442,7 @@ class AssessmentCreate(BaseModel):
     source_refs: list[dict[str, Any]] = Field(default_factory=list, max_length=100)
 
 
-class AssessmentUpdate(BaseModel):
+class AssessmentUpdate(BlankStringsToNone):
     status: AssessmentStatus | None = None
     confidence: Confidence | None = None
     reachability: ReachabilityLevel | None = None
@@ -459,7 +489,7 @@ class AssessmentOut(ORMModel):
     product_name: str | None = None
 
 
-class VEXCreate(BaseModel):
+class VEXCreate(BlankStringsToNone):
     product_id: uuid.UUID
     vulnerability_id: uuid.UUID
     component_id: uuid.UUID | None = None
@@ -471,7 +501,7 @@ class VEXCreate(BaseModel):
     author: str | None = Field(default=None, max_length=200)
 
 
-class VEXUpdate(BaseModel):
+class VEXUpdate(BlankStringsToNone):
     status: VEXStatus | None = None
     justification: str | None = Field(default=None, max_length=80)
     impact_statement: str | None = Field(default=None, max_length=10000)
@@ -511,7 +541,7 @@ class VEXValidationOut(BaseModel):
 # ---------------------------------------------------------------------------
 # Evidence
 # ---------------------------------------------------------------------------
-class EvidenceCreate(BaseModel):
+class EvidenceCreate(BlankStringsToNone):
     evidence_type: EvidenceType
     title: str = Field(min_length=3, max_length=300)
     source: str = Field(min_length=2, max_length=200)
@@ -585,6 +615,9 @@ class ComplianceMappingOut(ORMModel):
     notes: str | None
     evidence_ids: list[str]
     assessed_at: datetime | None
+    verification_level: VerificationLevel = VerificationLevel.NOT_ASSESSED
+    responsible_person: str | None = None
+    last_reviewed_at: datetime | None = None
     updated_at: datetime
     requirement: RequirementOut | None = None
 
@@ -593,6 +626,8 @@ class ComplianceMappingUpdate(BaseModel):
     status: ComplianceStatus
     notes: str | None = Field(default=None, max_length=10000)
     evidence_ids: list[str] = Field(default_factory=list, max_length=100)
+    verification_level: VerificationLevel | None = None
+    responsible_person: str | None = Field(default=None, max_length=200)
 
 
 class ProductComplianceOut(BaseModel):
@@ -605,7 +640,7 @@ class ProductComplianceOut(BaseModel):
 # ---------------------------------------------------------------------------
 # Incidents and reports
 # ---------------------------------------------------------------------------
-class IncidentCreate(BaseModel):
+class IncidentCreate(BlankStringsToNone):
     title: str = Field(min_length=3, max_length=300)
     description: str = Field(min_length=10, max_length=20000)
     incident_type: IncidentType = IncidentType.VULNERABILITY
@@ -621,7 +656,7 @@ class IncidentCreate(BaseModel):
     corrective_measure_available_at: datetime | None = None
 
 
-class IncidentUpdate(BaseModel):
+class IncidentUpdate(BlankStringsToNone):
     title: str | None = Field(default=None, min_length=3, max_length=300)
     description: str | None = Field(default=None, min_length=10, max_length=20000)
     severity: Severity | None = None
@@ -635,7 +670,7 @@ class IncidentUpdate(BaseModel):
     corrective_measure_available_at: datetime | None = None
 
 
-class TimelineCreate(BaseModel):
+class TimelineCreate(BlankStringsToNone):
     event_type: str = Field(default="note", max_length=60)
     title: str = Field(min_length=3, max_length=300)
     description: str | None = Field(default=None, max_length=10000)
@@ -780,3 +815,148 @@ class JobOut(ORMModel):
 
 
 IncidentDetail.model_rebuild()
+
+
+# ---------------------------------------------------------------------------
+# CRA applicability, classification and the release gate
+# ---------------------------------------------------------------------------
+
+
+class CraCategoryOut(ORMModel):
+    id: uuid.UUID
+    code: str
+    annex: str
+    annex_class: str | None
+    item_number: int
+    name: str
+    source_url: str
+    document_version: str
+    last_verified_at: date
+
+
+class CraProfileFacts(BaseModel):
+    """Declared inputs.  The API never infers these from the product record."""
+
+    economic_operator_role: str = Field(default="manufacturer", pattern="^(manufacturer|importer|distributor|oss_steward)$")
+    product_nature: str = Field(default="software", pattern="^(software|hardware|combined)$")
+    has_data_connection: bool = True
+    placed_on_eu_market: bool = True
+    commercial_activity: bool = True
+    remote_data_processing: bool = False
+    foss_not_monetised: bool = False
+    excluded_mdr: bool = False
+    excluded_ivdr: bool = False
+    excluded_vehicles: bool = False
+    excluded_aviation: bool = False
+    excluded_marine: bool = False
+    excluded_spare_parts: bool = False
+    excluded_national_security: bool = False
+    category_id: uuid.UUID | None = None
+    harmonised_standards_applied: bool | None = None
+    foss_documentation_public: bool = False
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class CraProfileOut(ORMModel):
+    id: uuid.UUID
+    product_id: uuid.UUID
+    version: int
+    is_current: bool
+    economic_operator_role: str
+    product_nature: str
+    has_data_connection: bool
+    placed_on_eu_market: bool
+    commercial_activity: bool
+    remote_data_processing: bool
+    foss_not_monetised: bool
+    excluded_mdr: bool
+    excluded_ivdr: bool
+    excluded_vehicles: bool
+    excluded_aviation: bool
+    excluded_marine: bool
+    excluded_spare_parts: bool
+    excluded_national_security: bool
+    category_id: uuid.UUID | None
+    harmonised_standards_applied: bool | None
+    foss_documentation_public: bool
+    applicability: CraApplicability
+    classification: CraClassification
+    conformity_route: ConformityRoute
+    confidence: Confidence
+    reasoning: list[dict[str, Any]]
+    open_questions: list[str]
+    missing_information: list[str]
+    review_status: ReviewStatus
+    reviewed_at: datetime | None
+    reviewer_notes: str | None
+    source_url: str
+    source_document_version: str
+    created_at: datetime
+    category: CraCategoryOut | None = None
+
+
+class CraProfileReview(BaseModel):
+    decision: ReviewStatus
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class CraProfilePage(BaseModel):
+    current: CraProfileOut | None
+    history: list[CraProfileOut]
+    disclaimer: str
+
+
+class ReleasePolicyIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=2000)
+    is_default: bool = False
+    require_sbom: bool = True
+    require_scanned_sbom: bool = True
+    max_critical: int = Field(default=0, ge=0, le=100000)
+    max_high: int = Field(default=0, ge=0, le=100000)
+    max_kev: int = Field(default=0, ge=0, le=100000)
+    min_requirement_coverage: int = Field(default=0, ge=0, le=100)
+    require_no_overdue_remediation: bool = True
+    require_reviewer_approval: bool = True
+
+
+class ReleasePolicyOut(ORMModel):
+    id: uuid.UUID
+    name: str
+    description: str | None
+    is_default: bool
+    require_sbom: bool
+    require_scanned_sbom: bool
+    max_critical: int
+    max_high: int
+    max_kev: int
+    min_requirement_coverage: int
+    require_no_overdue_remediation: bool
+    require_reviewer_approval: bool
+    created_at: datetime
+
+
+class ReleaseAssessmentIn(BaseModel):
+    product_version: str = Field(min_length=1, max_length=100)
+    policy_id: uuid.UUID | None = None
+    accepted_risks: list[dict[str, Any]] = Field(default_factory=list, max_length=50)
+
+
+class ReleaseApprovalIn(BaseModel):
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class ReleaseAssessmentOut(ORMModel):
+    id: uuid.UUID
+    product_id: uuid.UUID
+    product_version: str
+    policy_id: uuid.UUID | None
+    status: ReleaseStatus
+    checks: list[dict[str, Any]]
+    summary: str
+    metrics: dict[str, Any]
+    accepted_risks: list[dict[str, Any]]
+    approved_at: datetime | None
+    approval_notes: str | None
+    created_at: datetime
+    product_name: str | None = None

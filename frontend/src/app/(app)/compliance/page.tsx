@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ExternalLink } from "lucide-react";
 
 import { useAuth } from "@/components/auth";
+import { ComplianceReadiness } from "@/components/intelligence/compliance-readiness";
 import { api, errorMessage } from "@/lib/api";
 import type { ComplianceMapping, Page, Product, ProductCompliance } from "@/lib/types";
 import { formatDate, humanise } from "@/lib/utils";
@@ -15,6 +16,7 @@ import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableR
 import { Disclaimer, EmptyState, ErrorState, LoadingPanel, PageHeader, StatCard, StatusBadge } from "@/components/ui/states";
 
 const STATUSES = ["not_assessed", "in_progress", "compliant", "partially_compliant", "non_compliant", "not_applicable"];
+const VERIFICATION_LEVELS = ["not_assessed", "self_declared", "evidence_submitted", "technically_verified", "independently_assessed"];
 
 export default function CompliancePage() {
   const { can } = useAuth();
@@ -48,6 +50,17 @@ export default function CompliancePage() {
       toast.success("Requirement updated");
       await queryClient.invalidateQueries({ queryKey: ["product", productId, "compliance"] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
+  const updateVerification = useMutation({
+    mutationFn: ({ requirementId, level }: { requirementId: string; level: string }) =>
+      api.patch(`/api/v1/products/${productId}/compliance/${requirementId}`, { verification_level: level }),
+    onSuccess: async () => {
+      toast.success("Verification level recorded");
+      await queryClient.invalidateQueries({ queryKey: ["product", productId, "compliance"] });
+      await queryClient.invalidateQueries({ queryKey: ["product", productId, "compliance-readiness"] });
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
@@ -126,6 +139,10 @@ export default function CompliancePage() {
             </CardContent>
           </Card>
 
+          <div className="mt-4">
+            <ComplianceReadiness productId={productId} />
+          </div>
+
           <div className="mt-4 card-surface">
             <Table>
               <TableHeader>
@@ -134,6 +151,7 @@ export default function CompliancePage() {
                   <TableHead>Requirement</TableHead>
                   <TableHead>Category</TableHead>
                   <TableHead className="w-44">Status</TableHead>
+                  <TableHead className="w-40">Verification</TableHead>
                   <TableHead>Evidence</TableHead>
                   <TableHead>Source</TableHead>
                   <TableHead className="text-right">Notes</TableHead>
@@ -171,8 +189,35 @@ export default function CompliancePage() {
                           <StatusBadge status={mapping.status} />
                         )}
                       </TableCell>
+                      <TableCell>
+                        {can("compliance:write") ? (
+                          <Select
+                            className="h-8 text-xs"
+                            value={mapping.verification_level ?? "not_assessed"}
+                            onChange={(event) =>
+                              updateVerification.mutate({ requirementId: mapping.requirement_id, level: event.target.value })
+                            }
+                            aria-label={`Verification level for ${mapping.requirement?.reference}`}
+                          >
+                            {VERIFICATION_LEVELS.map((level) => (
+                              <option
+                                key={level}
+                                value={level}
+                                disabled={level === "technically_verified" && mapping.evidence_ids.length === 0}
+                              >
+                                {humanise(level)}
+                              </option>
+                            ))}
+                          </Select>
+                        ) : (
+                          <Badge tone="outline">{humanise(mapping.verification_level ?? "not_assessed")}</Badge>
+                        )}
+                      </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {mapping.evidence_ids.length ? `${mapping.evidence_ids.length} record(s)` : "—"}
+                        {mapping.responsible_person ? (
+                          <p className="text-[10px]">{mapping.responsible_person}</p>
+                        ) : null}
                       </TableCell>
                       <TableCell>
                         {mapping.requirement?.source_url ? (

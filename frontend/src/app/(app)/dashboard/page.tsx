@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 
 import { HorizontalBars, SeverityDonut, TrendArea } from "@/components/charts";
+import { AssistantPanel } from "@/components/intelligence/assistant-panel";
+import { LiveEventFeed } from "@/components/intelligence/live-events";
 import { useAuth } from "@/components/auth";
 import { errorMessage, api } from "@/lib/api";
 import type { DashboardOverview } from "@/lib/types";
@@ -138,6 +140,32 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <SeverityDonut data={data.severity_distribution} />
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Live security events</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Streamed from the durable event log; reconnects replay missed events.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <LiveEventFeed />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Ask CRA Compass</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Deterministic answers grounded in this organisation&apos;s records.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <AssistantPanel />
           </CardContent>
         </Card>
       </div>

@@ -50,7 +50,12 @@ reader mistakes evidence preparation for certification.
 ## Platform
 
 * Background work runs in-process. Redis and Celery are provisioned for future use but no
-  worker is required or shipped; long scans block a request until they finish.
+  worker is required or shipped. Long scans block the request that triggers them; the
+  scheduled cycle and `POST /system/sync/run` move that work to a thread and record it as
+  a `background_jobs` row, but there is still no durable queue.
+* The scheduler is a single-process loop. The database job guard prevents two concurrent
+  cycles per organisation, but running several API replicas means every replica has its
+  own loop; enable it on one replica only, or use the endpoint with external cron.
 * Email notifications are optional and disabled by default. In-app notifications always
   work.
 * The optional Ollama integration is not enabled in this build; nothing depends on an LLM.
@@ -61,6 +66,44 @@ reader mistakes evidence preparation for certification.
   not executed here.
 * `OWASP ZAP` and `Semgrep` scans were not executed here; Bandit, pip-audit, Ruff and mypy
   were, and are part of CI.
+
+## Continuous intelligence
+
+* The contextual risk score is a CRA Compass prioritisation model (`cra-compass-contextual-v1`).
+  It is not CVSS, EPSS or a regulator-recognised metric, and its weights are a product
+  decision recorded in settings, not a standard.
+* Attack-surface paths follow SBOM dependency edges. They are hypotheses for triage; the UI
+  and the API label them as such. Nothing here proves an attacker can reach a component.
+* Reachability analysis is static and best-effort: it reads imports and simple call sites in
+  Python, JavaScript/TypeScript, Java, Go and PHP source files inside an uploaded ZIP. It
+  does not parse every language, does not follow dynamic dispatch, and does not execute the
+  code. Runtime reachability is never claimed.
+* Remediation verification compares versions. A verified task means "the installed version
+  is at or above the published fix, or the component is gone" — not "the product is safe".
+* The assistant answers only the question shapes it advertises, using stored records. It is
+  deterministic and does not generalise; unsupported questions get a capability message
+  rather than an invented answer.
+* Risk snapshots are appended on manual recompute and on scheduled sync cycles. A sync run
+  through `POST /vulnerabilities/sync` does not write a snapshot, so the trend chart stays
+  flat until a snapshot is taken.
+
+## CRA applicability and the release gate
+
+* The screening is a reading of Regulation (EU) 2024/2847 produced from declared facts, not a
+  legal opinion. It does not decide compliance, does not certify, and does not replace the
+  Article 32 conformity assessment procedure. See `docs/CRA_APPLICABILITY_METHOD.md` for every
+  rule and its citation.
+* Annex III/IV categories are selected by the user from a verbatim catalogue. The keyword
+  suggestion only raises `needs_review` with the candidates named; it never classifies.
+* Harmonised standards, common specifications and certification schemes are not enumerated.
+  The engine records whether the organisation says it applied them, and takes the conservative
+  Article 32(2) route when the answer is unknown.
+* Annex I essential requirements are tracked in the compliance module, not in the screening.
+* The release gate is an engineering control with organisation-defined thresholds. A blocked
+  release is not a legal finding and an approved release is not a declaration of conformity.
+  Approval is a human action with `report:approve`; the gate never approves itself.
+* A gate decision stores the checks it evaluated. Later policy changes do not rewrite it, so a
+  historical approval can be read against the thresholds that existed at the time.
 
 ## Data handling
 

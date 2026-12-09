@@ -22,6 +22,11 @@ from app.db.base import Base, TimestampMixin, UUIDMixin
 from app.models.core import enum_type
 from app.models.enums import (
     ComplianceCategory,
+    Confidence,
+    ConformityRoute,
+    CraApplicability,
+    CraClassification,
+    ReleaseStatus,
     ComplianceStatus,
     IncidentStatus,
     IncidentType,
@@ -29,7 +34,9 @@ from app.models.enums import (
     NotificationType,
     ReportStatus,
     ReportType,
+    ReviewStatus,
     Severity,
+    VerificationLevel,
 )
 from app.models.types import JSONType
 
@@ -77,6 +84,11 @@ class ComplianceMapping(Base, UUIDMixin, TimestampMixin):
     evidence_ids: Mapped[list[str]] = mapped_column(JSONType, default=list, nullable=False)
     assessed_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     assessed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verification_level: Mapped[VerificationLevel] = mapped_column(
+        enum_type(VerificationLevel), default=VerificationLevel.NOT_ASSESSED, nullable=False
+    )
+    responsible_person: Mapped[str | None] = mapped_column(String(200))
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     requirement: Mapped[ComplianceRequirement] = relationship()
 
@@ -276,3 +288,145 @@ class SourceSyncState(Base, UUIDMixin, TimestampMixin):
     last_status: Mapped[str | None] = mapped_column(String(40))
     last_error: Mapped[str | None] = mapped_column(Text)
     record_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+class CraProductCategory(Base, UUIDMixin, TimestampMixin):
+    """Annex III / Annex IV category, transcribed verbatim from the Regulation."""
+
+    __tablename__ = "cra_product_categories"
+    __table_args__ = (UniqueConstraint("code", name="uq_cra_category_code"),)
+
+    code: Mapped[str] = mapped_column(String(80), nullable=False)
+    annex: Mapped[str] = mapped_column(String(10), nullable=False)
+    annex_class: Mapped[str | None] = mapped_column(String(10))
+    item_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    name: Mapped[str] = mapped_column(String(500), nullable=False)
+    keywords: Mapped[list[str]] = mapped_column(JSONType, default=list, nullable=False)
+    source_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    document_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    last_verified_at: Mapped[date] = mapped_column(Date, nullable=False)
+
+
+class ProductCraProfile(Base, UUIDMixin, TimestampMixin):
+    """Versioned screening record: applicability, classification, conformity route.
+
+    A new row is appended for every re-assessment, so a rejected or superseded
+    reading is preserved with the facts it was derived from.
+    """
+
+    __tablename__ = "product_cra_profiles"
+    __table_args__ = (
+        UniqueConstraint("product_id", "version", name="uq_cra_profile_version"),
+        Index("ix_cra_profile_org_product", "organisation_id", "product_id", "is_current"),
+    )
+
+    organisation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organisations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    is_current: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+
+    # Declared facts.  These are inputs from the manufacturer, not conclusions.
+    economic_operator_role: Mapped[str] = mapped_column(String(40), default="manufacturer", nullable=False)
+    product_nature: Mapped[str] = mapped_column(String(20), default="software", nullable=False)
+    has_data_connection: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    placed_on_eu_market: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    commercial_activity: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    remote_data_processing: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    foss_not_monetised: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    excluded_mdr: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    excluded_ivdr: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    excluded_vehicles: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    excluded_aviation: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    excluded_marine: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    excluded_spare_parts: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    excluded_national_security: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("cra_product_categories.id", ondelete="SET NULL")
+    )
+    harmonised_standards_applied: Mapped[bool | None] = mapped_column(Boolean)
+    foss_documentation_public: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+    # Derived results, recomputed from the facts above.
+    applicability: Mapped[CraApplicability] = mapped_column(
+        enum_type(CraApplicability), default=CraApplicability.NEEDS_REVIEW, nullable=False
+    )
+    classification: Mapped[CraClassification] = mapped_column(
+        enum_type(CraClassification), default=CraClassification.NEEDS_REVIEW, nullable=False
+    )
+    conformity_route: Mapped[ConformityRoute] = mapped_column(
+        enum_type(ConformityRoute), default=ConformityRoute.UNDETERMINED, nullable=False
+    )
+    confidence: Mapped[Confidence] = mapped_column(
+        enum_type(Confidence), default=Confidence.LOW, nullable=False
+    )
+    reasoning: Mapped[list[dict]] = mapped_column(JSONType, default=list, nullable=False)
+    open_questions: Mapped[list[str]] = mapped_column(JSONType, default=list, nullable=False)
+    missing_information: Mapped[list[str]] = mapped_column(JSONType, default=list, nullable=False)
+
+    review_status: Mapped[ReviewStatus] = mapped_column(
+        enum_type(ReviewStatus), default=ReviewStatus.PENDING, nullable=False
+    )
+    reviewed_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewer_notes: Mapped[str | None] = mapped_column(Text)
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+    source_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    source_document_version: Mapped[str] = mapped_column(String(80), nullable=False)
+
+    category: Mapped[CraProductCategory | None] = relationship()
+
+
+class ReleasePolicy(Base, UUIDMixin, TimestampMixin):
+    """Organisation-defined release gate thresholds.  Operational, not legal."""
+
+    __tablename__ = "release_policies"
+    __table_args__ = (UniqueConstraint("organisation_id", "name", name="uq_release_policy_name"),)
+
+    organisation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organisations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    require_sbom: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    require_scanned_sbom: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    max_critical: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_high: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_kev: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    min_requirement_coverage: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    require_no_overdue_remediation: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    require_reviewer_approval: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class ReleaseAssessment(Base, UUIDMixin, TimestampMixin):
+    """One evaluation of a product version against a release policy."""
+
+    __tablename__ = "release_assessments"
+    __table_args__ = (Index("ix_release_assessment_org_product", "organisation_id", "product_id", "created_at"),)
+
+    organisation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("organisations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    product_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    policy_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("release_policies.id", ondelete="SET NULL")
+    )
+    status: Mapped[ReleaseStatus] = mapped_column(
+        enum_type(ReleaseStatus), default=ReleaseStatus.PENDING_ASSESSMENT, nullable=False
+    )
+    checks: Mapped[list[dict]] = mapped_column(JSONType, default=list, nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    metrics: Mapped[dict] = mapped_column(JSONType, default=dict, nullable=False)
+    accepted_risks: Mapped[list[dict]] = mapped_column(JSONType, default=list, nullable=False)
+    approved_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approval_notes: Mapped[str | None] = mapped_column(Text)
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

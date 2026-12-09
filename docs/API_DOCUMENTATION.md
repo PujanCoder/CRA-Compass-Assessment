@@ -125,6 +125,26 @@ The running build exposes **86 operations**.
 | `PATCH` | `/api/v1/products/{product_id}/compliance/{requirement_id}` | Update Mapping |
 | `POST` | `/api/v1/compliance/seed` | Refresh Requirements |
 
+### CRA applicability, classification and the release gate
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/cra/categories` | List Annex III and Annex IV categories (verbatim, with EUR-Lex source) |
+| `GET` | `/api/v1/products/{product_id}/cra-profile` | Current screening, version history and the disclaimer |
+| `POST` | `/api/v1/products/{product_id}/cra-profile` | Record a screening; the engine returns applicability, classification, conformity route and citations |
+| `POST` | `/api/v1/products/{product_id}/cra-profile/review` | Approve, reject or request changes on the current screening |
+| `GET` | `/api/v1/release-policies` | List release policies for the organisation |
+| `PATCH` | `/api/v1/release-policies/{policy_id}` | Update a policy's thresholds |
+| `GET` | `/api/v1/release-assessments` | List assessments (`?status=` filter, paginated) |
+| `GET` | `/api/v1/products/{product_id}/release-assessments` | Assessments for one product |
+| `POST` | `/api/v1/products/{product_id}/release-assessments` | Evaluate a release against a policy |
+| `POST` | `/api/v1/release-assessments/{assessment_id}/approve` | Approve a non-blocked assessment |
+
+Every `POST /products/{id}/cra-profile` writes a new immutable version and marks
+the previous one superseded, so a re-assessment never erases the reasoning an
+earlier decision was based on. `approve` returns `422` for a blocked assessment:
+the block has to be cleared by fixing the checks, not by approving harder.
+
 ### Article 14 incidents and reports
 
 | Method | Path | Purpose |
@@ -140,6 +160,45 @@ The running build exposes **86 operations**.
 | `POST` | `/api/v1/reports/{report_id}/export` | Export Report |
 | `POST` | `/api/v1/reports/{report_id}/submit` | Submit Report |
 | `POST` | `/api/v1/reports/{report_id}/transition` | Transition Report |
+
+### Continuous intelligence: risk, remediation, attack surface and monitoring
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/products/{product_id}/risk` | Contextual risk score with per-finding factors and recommendations |
+| `GET` | `/api/v1/products/{product_id}/risk/history` | Stored risk snapshots (`limit` 1-365, default 30) |
+| `POST` | `/api/v1/products/{product_id}/risk/recompute` | Persist a snapshot and return it |
+| `GET` | `/api/v1/remediation` | Remediation tasks (`status`, `priority`, `product_id`, pagination) |
+| `GET` | `/api/v1/remediation/{task_id}` | One remediation task |
+| `PATCH` | `/api/v1/remediation/{task_id}` | Update status, assignee, priority or note |
+| `POST` | `/api/v1/remediation/{task_id}/verify` | Re-check the installed version against the fix |
+| `POST` | `/api/v1/products/{product_id}/remediation/backfill` | Create tasks for existing open findings (idempotent) |
+| `GET` | `/api/v1/products/{product_id}/attack-surface` | Entry points, dependency paths and critical components |
+| `POST` | `/api/v1/products/{product_id}/reachability` | Upload a source ZIP for import/call-path evidence |
+| `GET` | `/api/v1/products/{product_id}/reachability/tools` | Which optional analysers are installed |
+| `GET` | `/api/v1/sboms/{sbom_id}/graph` | Component dependency graph |
+| `GET` | `/api/v1/sboms/{sbom_id}/supply-chain` | Licence and supplier summary |
+| `GET` | `/api/v1/sboms/{sbom_id}/diff/{other_id}` | Version, licence and finding differences |
+| `GET` | `/api/v1/products/{product_id}/compliance/readiness` | Requirement gaps and evidence completeness |
+| `GET` | `/api/v1/products/{product_id}/compliance/export` | Readiness export (`format=json|csv`) |
+| `POST` | `/api/v1/assistant/ask` | Deterministic, record-grounded question answering |
+| `GET` | `/api/v1/assistant/capabilities` | Supported question shapes |
+| `GET` | `/api/v1/system/sources/health` | Per-source availability, staleness and cache size |
+| `GET` | `/api/v1/system/scheduler` | Background scheduler state and the ten latest jobs |
+| `POST` | `/api/v1/system/sync/run` | Trigger an organisation-wide sync cycle |
+| `GET` | `/api/v1/system/events` | Durable security event log (`limit`, `after`) |
+| `GET` | `/api/v1/system/events/stream` | Server-sent events; reconnects replay missed events |
+
+Notes on response semantics that clients rely on:
+
+- Risk counts (`counts.critical`, `counts.high`) are **risk bands**, not CVSS severities. The
+  severity distribution is served by `/api/v1/dashboard/overview`.
+- `GET /api/v1/sboms/{a}/diff/{b}` reports `summary.vulnerability_comparison`. It is
+  `both_scanned` only when both documents have a `scanned_at` timestamp; otherwise it is
+  `not_comparable`, the new/resolved lists are empty, and `note` explains why. An unscanned
+  document must never be presented as "all findings resolved".
+- `POST /api/v1/system/sync/run` returns `202` with a job id when a cycle starts, or `200`
+  with `skipped` when a cycle is already running.
 
 ### Dashboard, notifications, audit, integrations and system status
 
