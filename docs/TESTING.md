@@ -36,6 +36,7 @@ npm run test:e2e      # 4 Playwright specs (starts the web app, needs the API on
 | `tests/test_intelligence.py` | 27 | Explainable risk scoring and configurable weights, snapshot history, remediation creation/verification/backfill and status audit, scheduler cycle idempotency and job records, source-health reporting, SBOM diff (including that an unscanned document is never reported as resolved), dependency graph and supply-chain report, attack-surface classification, reachability ZIP ingestion and path-traversal rejection, compliance verification levels, readiness export, deterministic assistant answers. |
 | `tests/test_security.py` | 13 | CSRF enforcement, CORS, security headers, upload validation, path traversal attempts, tenant boundary on every collection, auth rate limiting (401 then 429 with `Retry-After`), password hashing properties. |
 | `tests/test_migrations.py` | 1 | Every Alembic migration applies to an empty database and produces the same schema as the SQLAlchemy metadata. |
+| `tests/test_cra_classification.py` | 39 | Annex category seeding is idempotent and verbatim; each Article 2 exclusion and the market, commercial-activity and data-connection rules end the screening with the right citation; Annex III/IV classification; the Article 32 route for class I with and without harmonised standards, class II, Annex IV and FOSS; unknown harmonised-standard answers take the conservative route and record the gap; every screening is versioned and only one is current; review requires `report:approve`; release gate pass/block/approval paths, that a blocked assessment cannot be approved, that the stored checks are not rewritten by a later policy change; that the reviewer check follows the CRA screening from missing to pending to approved; cross-tenant access to profiles, policies and assessments is denied. |
 
 Tests use a throw-away SQLite file created per session (`tests/conftest.py`) and a
 temporary storage root. Nothing in the suite performs a network call.
@@ -48,6 +49,7 @@ temporary storage root. Nothing in the suite performs a network call.
 | `tests/unit/components.test.tsx` | UI primitives, loading/empty/error states, confirmation dialog behaviour. |
 | `tests/unit/utils.test.ts` | Date, relative-time, label and percentage formatting. |
 | `tests/unit/intelligence.test.tsx` | Risk panel, compliance readiness, system health and live event components: loading, empty, error and populated states against stubbed API payloads. |
+| `tests/unit/cra.test.tsx` | CRA applicability panel (reading, citations, review control, empty-state form) and release gate panel (failing check with its citation, approval withheld when blocked). |
 | `tests/e2e/workflows.spec.ts` | Public landing page, login rejection, register → dashboard → product creation, sign-out and route protection. |
 | `tests/e2e/intelligence.spec.ts` | SBOM comparison with unscanned documents (never reports findings as resolved), product risk tab and system health panel rendered from the API. |
 

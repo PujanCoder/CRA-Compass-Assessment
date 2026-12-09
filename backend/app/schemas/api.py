@@ -12,6 +12,9 @@ from app.models.enums import (
     AssessmentStatus,
     ComplianceCategory,
     ComplianceStatus,
+    ConformityRoute,
+    CraApplicability,
+    CraClassification,
     Confidence,
     EvidenceType,
     EvidenceVerification,
@@ -22,6 +25,7 @@ from app.models.enums import (
     ProductCriticality,
     ProductStatus,
     ReachabilityLevel,
+    ReleaseStatus,
     ReportStatus,
     ReportType,
     ReviewStatus,
@@ -811,3 +815,148 @@ class JobOut(ORMModel):
 
 
 IncidentDetail.model_rebuild()
+
+
+# ---------------------------------------------------------------------------
+# CRA applicability, classification and the release gate
+# ---------------------------------------------------------------------------
+
+
+class CraCategoryOut(ORMModel):
+    id: uuid.UUID
+    code: str
+    annex: str
+    annex_class: str | None
+    item_number: int
+    name: str
+    source_url: str
+    document_version: str
+    last_verified_at: date
+
+
+class CraProfileFacts(BaseModel):
+    """Declared inputs.  The API never infers these from the product record."""
+
+    economic_operator_role: str = Field(default="manufacturer", pattern="^(manufacturer|importer|distributor|oss_steward)$")
+    product_nature: str = Field(default="software", pattern="^(software|hardware|combined)$")
+    has_data_connection: bool = True
+    placed_on_eu_market: bool = True
+    commercial_activity: bool = True
+    remote_data_processing: bool = False
+    foss_not_monetised: bool = False
+    excluded_mdr: bool = False
+    excluded_ivdr: bool = False
+    excluded_vehicles: bool = False
+    excluded_aviation: bool = False
+    excluded_marine: bool = False
+    excluded_spare_parts: bool = False
+    excluded_national_security: bool = False
+    category_id: uuid.UUID | None = None
+    harmonised_standards_applied: bool | None = None
+    foss_documentation_public: bool = False
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class CraProfileOut(ORMModel):
+    id: uuid.UUID
+    product_id: uuid.UUID
+    version: int
+    is_current: bool
+    economic_operator_role: str
+    product_nature: str
+    has_data_connection: bool
+    placed_on_eu_market: bool
+    commercial_activity: bool
+    remote_data_processing: bool
+    foss_not_monetised: bool
+    excluded_mdr: bool
+    excluded_ivdr: bool
+    excluded_vehicles: bool
+    excluded_aviation: bool
+    excluded_marine: bool
+    excluded_spare_parts: bool
+    excluded_national_security: bool
+    category_id: uuid.UUID | None
+    harmonised_standards_applied: bool | None
+    foss_documentation_public: bool
+    applicability: CraApplicability
+    classification: CraClassification
+    conformity_route: ConformityRoute
+    confidence: Confidence
+    reasoning: list[dict[str, Any]]
+    open_questions: list[str]
+    missing_information: list[str]
+    review_status: ReviewStatus
+    reviewed_at: datetime | None
+    reviewer_notes: str | None
+    source_url: str
+    source_document_version: str
+    created_at: datetime
+    category: CraCategoryOut | None = None
+
+
+class CraProfileReview(BaseModel):
+    decision: ReviewStatus
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class CraProfilePage(BaseModel):
+    current: CraProfileOut | None
+    history: list[CraProfileOut]
+    disclaimer: str
+
+
+class ReleasePolicyIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=2000)
+    is_default: bool = False
+    require_sbom: bool = True
+    require_scanned_sbom: bool = True
+    max_critical: int = Field(default=0, ge=0, le=100000)
+    max_high: int = Field(default=0, ge=0, le=100000)
+    max_kev: int = Field(default=0, ge=0, le=100000)
+    min_requirement_coverage: int = Field(default=0, ge=0, le=100)
+    require_no_overdue_remediation: bool = True
+    require_reviewer_approval: bool = True
+
+
+class ReleasePolicyOut(ORMModel):
+    id: uuid.UUID
+    name: str
+    description: str | None
+    is_default: bool
+    require_sbom: bool
+    require_scanned_sbom: bool
+    max_critical: int
+    max_high: int
+    max_kev: int
+    min_requirement_coverage: int
+    require_no_overdue_remediation: bool
+    require_reviewer_approval: bool
+    created_at: datetime
+
+
+class ReleaseAssessmentIn(BaseModel):
+    product_version: str = Field(min_length=1, max_length=100)
+    policy_id: uuid.UUID | None = None
+    accepted_risks: list[dict[str, Any]] = Field(default_factory=list, max_length=50)
+
+
+class ReleaseApprovalIn(BaseModel):
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class ReleaseAssessmentOut(ORMModel):
+    id: uuid.UUID
+    product_id: uuid.UUID
+    product_version: str
+    policy_id: uuid.UUID | None
+    status: ReleaseStatus
+    checks: list[dict[str, Any]]
+    summary: str
+    metrics: dict[str, Any]
+    accepted_risks: list[dict[str, Any]]
+    approved_at: datetime | None
+    approval_notes: str | None
+    created_at: datetime
+    product_name: str | None = None

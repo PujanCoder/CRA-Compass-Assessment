@@ -87,6 +87,24 @@ reader mistakes evidence preparation for certification.
   through `POST /vulnerabilities/sync` does not write a snapshot, so the trend chart stays
   flat until a snapshot is taken.
 
+## CRA applicability and the release gate
+
+* The screening is a reading of Regulation (EU) 2024/2847 produced from declared facts, not a
+  legal opinion. It does not decide compliance, does not certify, and does not replace the
+  Article 32 conformity assessment procedure. See `docs/CRA_APPLICABILITY_METHOD.md` for every
+  rule and its citation.
+* Annex III/IV categories are selected by the user from a verbatim catalogue. The keyword
+  suggestion only raises `needs_review` with the candidates named; it never classifies.
+* Harmonised standards, common specifications and certification schemes are not enumerated.
+  The engine records whether the organisation says it applied them, and takes the conservative
+  Article 32(2) route when the answer is unknown.
+* Annex I essential requirements are tracked in the compliance module, not in the screening.
+* The release gate is an engineering control with organisation-defined thresholds. A blocked
+  release is not a legal finding and an approved release is not a declaration of conformity.
+  Approval is a human action with `report:approve`; the gate never approves itself.
+* A gate decision stores the checks it evaluated. Later policy changes do not rewrite it, so a
+  historical approval can be read against the thresholds that existed at the time.
+
 ## Data handling
 
 * Evidence integrity uses SHA-256 digests plus an append-only audit trail. This detects

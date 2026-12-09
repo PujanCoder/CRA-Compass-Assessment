@@ -51,6 +51,8 @@ build, so the same web image works locally and in Compose.
 | `vex` | VEX statement lifecycle and schema-validated export. |
 | `evidence` | Evidence creation, SHA-256 digests, integrity verification. |
 | `cra_requirements` | Seeded regulatory catalogue with EUR-Lex references. |
+| `cra_classification` | Applicability screening, Annex III/IV classification and the conformity route, each rule carrying its citation. |
+| `release_gate` | Policy evaluation over SBOM, findings, remediation and CRA coverage, with the decision and the approver recorded. |
 | `incidents` | Article 14 clocks, timeline, report drafting. |
 | `audit` | Append-only audit records for security-relevant actions. |
 | `risk` | Explainable contextual risk score, snapshots and trend series. |
@@ -184,10 +186,10 @@ Route groups:
 
 - `(marketing)` — landing, features, pricing, docs.
 - `(auth)` — login, register.
-- `(app)` — dashboard, products (with a risk/attack-surface tab), SBOMs
-  (including a comparison view), remediation, vulnerabilities, assessments, VEX,
-  compliance, incidents, reports, evidence, notifications, settings (with a
-  system-health tab).
+- `(app)` — dashboard, products (with risk/attack-surface, CRA applicability and
+  release-gate tabs), SBOMs (including a comparison view), remediation, release
+  gate, vulnerabilities, assessments, VEX, compliance, incidents, reports,
+  evidence, notifications, settings (with a system-health tab).
 
 ## Threat model (summary)
 

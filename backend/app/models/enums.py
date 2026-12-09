@@ -257,3 +257,47 @@ class ReachabilityMethod(StrEnum):
     PYTHON_CALL_ANALYSIS = "python_call_analysis"
     SEMGREP = "semgrep"
     MANUAL = "manual"
+
+
+class CraApplicability(StrEnum):
+    """Preliminary screening result. Never a legal determination on its own."""
+
+    IN_SCOPE = "in_scope"
+    OUT_OF_SCOPE = "out_of_scope"
+    NEEDS_REVIEW = "needs_review"
+
+
+class CraClassification(StrEnum):
+    """Annex classification of a product with digital elements."""
+
+    DEFAULT = "default"
+    IMPORTANT_CLASS_I = "important_class_i"
+    IMPORTANT_CLASS_II = "important_class_ii"
+    CRITICAL = "critical"
+    NEEDS_REVIEW = "needs_review"
+
+
+class ConformityRoute(StrEnum):
+    """Conformity assessment procedures available under Article 32."""
+
+    INTERNAL_CONTROL = "internal_control"
+    EU_TYPE_EXAMINATION = "eu_type_examination"
+    FULL_QUALITY_ASSURANCE = "full_quality_assurance"
+    CERTIFICATION_SCHEME = "certification_scheme"
+    NOT_APPLICABLE = "not_applicable"
+    UNDETERMINED = "undetermined"
+
+
+class ReleaseStatus(StrEnum):
+    PENDING_ASSESSMENT = "pending_assessment"
+    READY = "ready"
+    READY_WITH_ACCEPTED_RISKS = "ready_with_accepted_risks"
+    BLOCKED = "blocked"
+    APPROVED = "approved"
+
+
+class ReleaseCheckStatus(StrEnum):
+    PASS = "pass"
+    WARN = "warn"
+    FAIL = "fail"
+    NOT_APPLICABLE = "not_applicable"

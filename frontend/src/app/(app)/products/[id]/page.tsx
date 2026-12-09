@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { Archive, ArrowLeft, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 
 import { useAuth } from "@/components/auth";
+import { CraProfilePanel } from "@/components/cra/cra-profile-panel";
+import { ReleaseGatePanel } from "@/components/cra/release-gate-panel";
 import { ProductIntelligence } from "@/components/intelligence/product-intelligence";
 import { api, errorMessage } from "@/lib/api";
 import type {
@@ -35,7 +37,16 @@ import {
   Tabs,
 } from "@/components/ui/states";
 
-type TabValue = "overview" | "intelligence" | "versions" | "sboms" | "vulnerabilities" | "compliance" | "history";
+type TabValue =
+  | "overview"
+  | "intelligence"
+  | "cra"
+  | "release"
+  | "versions"
+  | "sboms"
+  | "vulnerabilities"
+  | "compliance"
+  | "history";
 
 export default function ProductDetailPage() {
   const params = useParams<{ id: string }>();
@@ -177,6 +188,8 @@ export default function ProductDetailPage() {
           options={[
             { value: "overview", label: "Overview" },
             { value: "intelligence", label: "Risk & attack surface" },
+            { value: "cra", label: "CRA applicability" },
+            { value: "release", label: "Release gate" },
             { value: "versions", label: "Versions", count: versions.data?.length },
             { value: "sboms", label: "SBOMs", count: sboms.data?.total },
             { value: "vulnerabilities", label: "Vulnerabilities", count: findings.data?.total },
@@ -243,6 +256,12 @@ export default function ProductDetailPage() {
 
         {tab === "intelligence" ? (
           <ProductIntelligence productId={productId} canWrite={can("product:write")} />
+        ) : null}
+
+        {tab === "cra" ? <CraProfilePanel productId={productId} /> : null}
+
+        {tab === "release" ? (
+          <ReleaseGatePanel productId={productId} defaultVersion={product.data?.version} />
         ) : null}
 
         {tab === "versions" ? (

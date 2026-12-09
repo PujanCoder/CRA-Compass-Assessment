@@ -1,6 +1,6 @@
 # Database schema
 
-28 tables, defined in `backend/app/models/` and created either by
+35 tables, defined in `backend/app/models/` and created either by
 `alembic upgrade head` (all environments) or by `Base.metadata.create_all` in
 development and test. The Alembic baseline is
 `backend/alembic/versions/b0ae707e8ccb_initial_schema.py`.
@@ -77,6 +77,20 @@ component of the product are deleted.
 | `notifications` | In-app alerts | user, organisation, kind, title, body, read_at |
 | `integration_configurations` | Per-org integration settings | `(organisation_id, kind)` unique; enabled flag, non-secret config JSON |
 | `background_jobs` | Job bookkeeping | kind, status, payload, result, error, timings; an in-flight row per kind/org is the scheduler's concurrency guard |
+
+## CRA applicability and release gate
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `cra_product_categories` | Annex III / Annex IV category catalogue | unique `code`; annex, class, item number, verbatim name, EUR-Lex source URL and document version, `last_verified_at` |
+| `cra_product_profiles` | Declared facts plus the engine's reading | `(product_id, version)` unique; one `is_current` row per product; applicability, classification, conformity route, confidence, reasoning JSON, open questions, review status and reviewer |
+| `release_policies` | Organisation thresholds | one `is_default` per organisation; critical/high/KEV ceilings, SBOM requirements, minimum CRA coverage |
+| `release_assessments` | A gate decision for one product version | product, version, policy, status, checks JSON, metrics, accepted risks, approver and timestamp |
+
+`cra_product_profiles` is append-only per product: a new screening inserts
+`version + 1` and clears `is_current` on the previous row inside one transaction.
+`release_assessments.checks` stores the evaluated result, not a pointer to the
+policy, so a later policy change cannot rewrite the basis of an approved release.
 
 ## Continuous intelligence
 

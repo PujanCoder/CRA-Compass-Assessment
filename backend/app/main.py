@@ -19,6 +19,7 @@ from app.api.v1 import (
     assessments,
     auth,
     compliance,
+    cra,
     demo,
     evidence,
     incidents,
@@ -213,6 +214,7 @@ def create_app() -> FastAPI:
     app.include_router(vex.router, prefix=prefix)
     app.include_router(evidence.router, prefix=prefix)
     app.include_router(compliance.router, prefix=prefix)
+    app.include_router(cra.router, prefix=prefix)
     app.include_router(incidents.router, prefix=prefix)
     app.include_router(system.router, prefix=prefix)
     app.include_router(intelligence.router, prefix=prefix)

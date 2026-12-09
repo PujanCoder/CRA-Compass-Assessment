@@ -125,6 +125,26 @@ The running build exposes **86 operations**.
 | `PATCH` | `/api/v1/products/{product_id}/compliance/{requirement_id}` | Update Mapping |
 | `POST` | `/api/v1/compliance/seed` | Refresh Requirements |
 
+### CRA applicability, classification and the release gate
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/cra/categories` | List Annex III and Annex IV categories (verbatim, with EUR-Lex source) |
+| `GET` | `/api/v1/products/{product_id}/cra-profile` | Current screening, version history and the disclaimer |
+| `POST` | `/api/v1/products/{product_id}/cra-profile` | Record a screening; the engine returns applicability, classification, conformity route and citations |
+| `POST` | `/api/v1/products/{product_id}/cra-profile/review` | Approve, reject or request changes on the current screening |
+| `GET` | `/api/v1/release-policies` | List release policies for the organisation |
+| `PATCH` | `/api/v1/release-policies/{policy_id}` | Update a policy's thresholds |
+| `GET` | `/api/v1/release-assessments` | List assessments (`?status=` filter, paginated) |
+| `GET` | `/api/v1/products/{product_id}/release-assessments` | Assessments for one product |
+| `POST` | `/api/v1/products/{product_id}/release-assessments` | Evaluate a release against a policy |
+| `POST` | `/api/v1/release-assessments/{assessment_id}/approve` | Approve a non-blocked assessment |
+
+Every `POST /products/{id}/cra-profile` writes a new immutable version and marks
+the previous one superseded, so a re-assessment never erases the reasoning an
+earlier decision was based on. `approve` returns `422` for a blocked assessment:
+the block has to be cleared by fixing the checks, not by approving harder.
+
 ### Article 14 incidents and reports
 
 | Method | Path | Purpose |
